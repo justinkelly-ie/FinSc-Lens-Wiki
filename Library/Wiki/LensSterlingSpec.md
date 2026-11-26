@@ -22,12 +22,12 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | :--- | :--- | :--- | :--- |
 | `TopologicalRelic` | `FinScLens.Horizons` — alias for `HereditaryMSet MultisetBit` | **Yes** | **Recognition:** `isCanonicalHMSet`. **Equality:** `compareHMSet` over canonical `MultisetBit` trees. |
 | `CloseOutcome` | `FinScLens.Horizons` — `CleanVacuumCollapse \| FrozenAtHorizon Time String Nat BoxInt` | **Yes** | Tagged union over Sterling components; structural `Eq CloseOutcome` & `Show`. |
-| `HorizonSpec` | `FinScLens.Horizons` — `(boundTime : Time, retroDepth, budgetCap : Nat)` | **Yes** | Finite product over Sterling `Time` and `Nat`; componentwise `Eq HorizonSpec` & `Show`. |
-| `UniverseErr` | `FinScLens.Horizons` — `InvalidMultisetTextError \| UnbalancedVacuumSplitError BoxInt \| HorizonFrozenError ...` | **Yes** | Finite tagged sum of boundary exceptions; structural `Eq UniverseErr` & `Show`. |
+| `HorizonSpec` | `FinScLens.Horizons` — `(boundTime : Time, retroDepth, budgetCap : Nat)` | **Yes** | **Recognition:** `isValidHorizonSpec` / `requireValidHorizon` (rejects un-sliced `OpenFuture`/`BilateralTime` and inverted `StaticTime`). **Equality:** `Eq HorizonSpec` & `Show`. |
+| `UniverseErr` | `FinScLens.Horizons` — `InvalidMultisetTextError \| UnbalancedVacuumSplitError \| HorizonFrozenError \| InvalidHorizonSpecError` | **Yes** | Finite 4-constructor tagged sum of boundary exceptions; structural `Eq UniverseErr` & `Show`. |
 | `HorizonObservationReport` | `FinScLens.Horizons` — `(horizonTime, retroDepth, cyclesCompleted, streamWorkUsed, freezeReason)` | **Yes** | Finite product over Sterling fields; componentwise `Eq HorizonObservationReport` & `Show`. |
-| `ExcitationReport` | `FinScLens.Measurements` — `Proportion` centroids (`meanX`, `meanY`) + `BoxInt`/`Nat` totals | **Yes** | **Recognition:** `isValidExcitationReport` (`isAffineRatio` on `meanX`, `meanY`). **Equality:** `Eq ExcitationReport`. |
-| `SelfTrapReport` | `FinScLens.Measurements` — `BoxInt` quadrances + `coreShare : Proportion` | **Yes** | **Recognition:** `isValidSelfTrapReport` (`isAffineRatio coreShare`). **Equality:** `Eq SelfTrapReport`. |
-| `TwoBodyReport` | `FinScLens.Measurements` — `Proportion` centroids + `BoxInt` fluxes/quadrances | **Yes** | **Recognition:** `isValidTwoBodyReport`. **Equality:** `Eq TwoBodyReport`. |
+| `ExcitationReport` | `FinScLens.Measurements` — `Proportion` centroids (`meanX`, `meanY`) + `BoxInt`/`Nat` totals | **Yes** | **Recognition:** `isValidExcitationReport` (`isAffineRatio` on `meanX`, `meanY` + `isValidQuadBounds`). **Equality:** `Eq ExcitationReport`. |
+| `SelfTrapReport` | `FinScLens.Measurements` — `BoxInt` quadrances + `coreShare : Proportion` | **Yes** | **Recognition:** `isValidSelfTrapReport` (`isUnitShare coreShare` + `isValidQuadBounds`). **Equality:** `Eq SelfTrapReport`. |
+| `TwoBodyReport` | `FinScLens.Measurements` — `Proportion` centroids + `BoxInt` fluxes/quadrances | **Yes** | **Recognition:** `isValidTwoBodyReport` (`isAffineRatio` + `isValidQuadBounds`). **Equality:** `Eq TwoBodyReport`. |
 | `CausalLightConeReport` | `FinScLens.Measurements` — spacelike flag + `Proportion`/`BoxInt` cone readouts | **Yes** | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`. |
 | `AnisotropicStressReport` | `FinScLens.Measurements` — quadrupole `BoxInt`s + `Proportion` probe centroids | **Yes** | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`. |
 
@@ -64,6 +64,12 @@ public export
       isValidSelfTrapReport stOk && not (isValidSelfTrapReport stBad) && (stOk == stOk) &&
       isValidTwoBodyReport tbOk && not (isValidTwoBodyReport tbBad) && (tbOk == tbOk) &&
       isValidCausalLightConeReport lcOk && not (isValidCausalLightConeReport lcBad) && (lcOk == lcOk) &&
-      isValidAnisotropicStressReport asOk && not (isValidAnisotropicStressReport asBad) && (asOk == asOk)) = True
+      isValidAnisotropicStressReport asOk && not (isValidAnisotropicStressReport asBad) && (asOk == asOk) &&
+      isValidHorizonSpec hSpec &&
+      not (isValidHorizonSpec (MkHorizonSpec OpenFuture 0 2)) &&
+      not (isValidHorizonSpec (MkHorizonSpec (StaticTime 4 0) 0 2)) &&
+      isBalancedSplit (5, -5) &&
+      not (isValidSelfTrapReport (MkSelfTrapReport 10 10 10 (MkProportion 3 2) 0 1)) &&
+      not (isValidExcitationReport (MkExcitationReport pOk pOk 0 20 10 10 0 1))) = True
 prfLensSterlingSuite = Refl
 ```
