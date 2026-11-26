@@ -1,0 +1,69 @@
+# Sterling Definitions in `FinSc-Lens`
+
+`FinSc-Lens` is the **Layer 3** external observer library built over `FinSc-Box` and `FinSc-Space`. It provides non-perturbing horizon cutoffs (`HorizonSpec`), boundary `Dec` validation exceptions (`UniverseErr`), closed universe freeze classifications (`CloseOutcome`), quenched unsigned support skeletons (`TopologicalRelic`), and exact division-free projective/moment/rotor readouts (`ExcitationReport`, `SelfTrapReport`, `TwoBodyReport`, `CausalLightConeReport`, `AnisotropicStressReport`) with zero raw `Integer` or percentage-truncation shims.
+
+```idris
+module Wiki.LensSterlingSpec
+
+import FinScBox
+import FinScSpace
+import FinScLens
+import FinScLens.Horizons
+import FinScLens.Measurements
+
+%default total
+```
+
+## Sterling Definition Audit Table (`FinSc-Lens`)
+
+Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias in `FinSc-Lens` is audited below against **Recognition** and **Equality**:
+
+| Type | Module & Definition | Sterling? | Recognition, Equality & Rationale |
+| :--- | :--- | :--- | :--- |
+| `TopologicalRelic` | `FinScLens.Horizons` — alias for `HereditaryMSet MultisetBit` | **Yes** | **Recognition:** `isCanonicalHMSet`. **Equality:** `compareHMSet` over canonical `MultisetBit` trees. |
+| `CloseOutcome` | `FinScLens.Horizons` — `CleanVacuumCollapse \| FrozenAtHorizon Time String Nat BoxInt` | **Yes** | Tagged union over Sterling components; structural `Eq CloseOutcome` & `Show`. |
+| `HorizonSpec` | `FinScLens.Horizons` — `(boundTime : Time, retroDepth, budgetCap : Nat)` | **Yes** | Finite product over Sterling `Time` and `Nat`; componentwise `Eq HorizonSpec` & `Show`. |
+| `UniverseErr` | `FinScLens.Horizons` — `InvalidMultisetTextError \| UnbalancedVacuumSplitError BoxInt \| HorizonFrozenError ...` | **Yes** | Finite tagged sum of boundary exceptions; structural `Eq UniverseErr` & `Show`. |
+| `HorizonObservationReport` | `FinScLens.Horizons` — `(horizonTime, retroDepth, cyclesCompleted, streamWorkUsed, freezeReason)` | **Yes** | Finite product over Sterling fields; componentwise `Eq HorizonObservationReport` & `Show`. |
+| `ExcitationReport` | `FinScLens.Measurements` — `Proportion` centroids (`meanX`, `meanY`) + `BoxInt`/`Nat` totals | **Yes** | **Recognition:** `isValidExcitationReport` (`isAffineRatio` on `meanX`, `meanY`). **Equality:** `Eq ExcitationReport`. |
+| `SelfTrapReport` | `FinScLens.Measurements` — `BoxInt` quadrances + `coreShare : Proportion` | **Yes** | **Recognition:** `isValidSelfTrapReport` (`isAffineRatio coreShare`). **Equality:** `Eq SelfTrapReport`. |
+| `TwoBodyReport` | `FinScLens.Measurements` — `Proportion` centroids + `BoxInt` fluxes/quadrances | **Yes** | **Recognition:** `isValidTwoBodyReport`. **Equality:** `Eq TwoBodyReport`. |
+| `CausalLightConeReport` | `FinScLens.Measurements` — spacelike flag + `Proportion`/`BoxInt` cone readouts | **Yes** | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`. |
+| `AnisotropicStressReport` | `FinScLens.Measurements` — quadrupole `BoxInt`s + `Proportion` probe centroids | **Yes** | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`. |
+
+## Compile-Time `QTT 0` Sterling Verification
+
+```idris
+public export
+0 prfLensSterlingSuite :
+  (let hSpec  = MkHorizonSpec (BoundedTime 2) 0 2
+       hObs   = observeHorizonFreeze hSpec 1
+       clsVac = CleanVacuumCollapse
+       clsFrz = FrozenAtHorizon (StaticTime 0 4) "[]" 4 0
+       errBad = InvalidMultisetTextError "bad"
+       errNet = UnbalancedVacuumSplitError 3
+       pOk    = MkProportion 1 2
+       pBad   = MkProportion 1 0
+       erOk   = MkExcitationReport pOk pOk 0 10 10 10 0 1
+       erBad  = MkExcitationReport pBad pOk 0 10 10 10 0 1
+       stOk   = MkSelfTrapReport 10 10 10 pOk 0 1
+       stBad  = MkSelfTrapReport 10 10 10 pBad 0 1
+       tbOk   = MkTwoBodyReport pOk pOk pOk 0 0 0 0 10 10 10 0
+       tbBad  = MkTwoBodyReport pOk pBad pOk 0 0 0 0 10 10 10 0
+       lcOk   = MkCausalLightConeReport True pOk pOk 0 pOk pOk pOk 0
+       lcBad  = MkCausalLightConeReport True pOk pOk 0 pOk pOk pBad 0
+       asOk   = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pOk 0 True 0
+       asBad  = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pBad 0 True 0
+   in (hSpec == hSpec) &&
+      (hObs == hObs) &&
+      (clsFrz == clsFrz) &&
+      not (clsVac == clsFrz) &&
+      (errBad == errBad) &&
+      not (errBad == errNet) &&
+      isValidExcitationReport erOk && not (isValidExcitationReport erBad) && (erOk == erOk) &&
+      isValidSelfTrapReport stOk && not (isValidSelfTrapReport stBad) && (stOk == stOk) &&
+      isValidTwoBodyReport tbOk && not (isValidTwoBodyReport tbBad) && (tbOk == tbOk) &&
+      isValidCausalLightConeReport lcOk && not (isValidCausalLightConeReport lcBad) && (lcOk == lcOk) &&
+      isValidAnisotropicStressReport asOk && not (isValidAnisotropicStressReport asBad) && (asOk == asOk)) = True
+prfLensSterlingSuite = Refl
+```

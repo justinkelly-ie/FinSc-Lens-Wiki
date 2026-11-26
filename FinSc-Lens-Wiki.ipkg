@@ -1,0 +1,18 @@
+package FinSc-Lens-Wiki
+version = 0.1.0
+authors = "Justin"
+brief   = "FinSc-Lens-Wiki: Sterling Definitions & Literate Horizon / Projective Readout Proofs for FinSc-Lens"
+
+depends = base >= 0.8.0
+        , linear
+        , FinSc-Box
+        , FinSc-Space
+        , FinSc-Lens
+
+modules = Wiki.LensSterlingSpec
+        , Wiki.LensHorizonSpec
+        , Wiki.Main
+
+main       = Wiki.Main
+executable = "finsc-lens-wiki"
+sourcedir  = "Library"

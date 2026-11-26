@@ -1,0 +1,19 @@
+[package]
+name = "FinSc-Lens-Wiki"
+version = "0.1.0"
+ipkg = "FinSc-Lens-Wiki.ipkg"
+
+[custom.all.FinSc-Box]
+type = "local"
+path = "../FinSc-Box"
+ipkg = "FinSc-Box.ipkg"
+
+[custom.all.FinSc-Space]
+type = "local"
+path = "../FinSc-Space"
+ipkg = "FinSc-Space.ipkg"
+
+[custom.all.FinSc-Lens]
+type = "local"
+path = "../FinSc-Lens"
+ipkg = "FinSc-Lens.ipkg"
