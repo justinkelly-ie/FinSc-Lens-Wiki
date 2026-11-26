@@ -53,6 +53,14 @@ checkLensHorizonAndReadoutSuite =
       rot3 = observeRotatedMoment3D ax3 blueMetric rot dp3
       nB   = rotorNorm blueMetric rot
       ea2  = MkEndAudit dp2 400 True True True 0
+      pSpr = canonDynamicsParams (ModeFactor 1 4)
+      (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
+      rvVac = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 neutral
+      uLoad = setMaxelEdge v0 v0 5000000 $
+              setMaxelEdge v1 v1 5000000 $
+              setMaxelEdge v2 v2 5000000 $
+              singletonMaxelEdge v3 v3 (MkBoxInt 5000000)
+      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (MkEvolutionState emptyMaxel uLoad emptyMaxel)
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
@@ -63,5 +71,10 @@ checkLensHorizonAndReadoutSuite =
      (metricQuadrance blueMetric rot3 == nB * nB * metricQuadrance blueMetric raw3) &&
      (closeNetSum (classifyFlatClose dp2) == 0) &&
      isValidEndAudit ea2 &&
-     isJust (toSubsetBy isValidEndAudit ea2)
+     isJust (toSubsetBy isValidEndAudit ea2) &&
+     isValidReggeVertexReport rvVac &&
+     (rvVac.rvGramDet == 0) &&
+     (rvVac.rvNormalizedDet == MkProportion 0 1) &&
+     isValidReggeVertexReport rvUni &&
+     (rvUni.rvGramDet == 0)
 ```

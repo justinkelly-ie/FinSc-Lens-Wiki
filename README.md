@@ -9,7 +9,7 @@
 - [`LensBoundaryAudits.idr`](Library/Wiki/LensBoundaryAudits.idr) — Audits 1 & 3: 0D root conservation, `Dec`/`Subset` boundary guards (`InvalidMultisetTextError`, `UnbalancedVacuumSplitError`, `InvalidHorizonSpecError`), `RetroTime` freeze cutoffs, and non-interfering `ExternalLens` / `PureObservation`.
 - [`LensLoadAudits.idr`](Library/Wiki/LensLoadAudits.idr) — Audits 4 & 5: causal `1`-hop interaction load self-trapping, equal-quadrance 2-body deflection, `c = 1` spacelike light-cone proof, anisotropic stress quadrupole, and `FlatBlackBox (Space 2) == HereditaryBlackBox` parity across `(1, 4)`, `(2, 2)`, and `(4, 1)`.
 - [`LensRelicAudits.idr`](Library/Wiki/LensRelicAudits.idr) — Audits 6, 7 & 8: Goh spread streams, `TopologicalRelic` attractors, emergent 3D parity (`hereditaryLab 2`), string-breaking threshold, `GohBound` lifetime, CP-like skew baths, plaquette collisions, and hypothesis falsification.
-- [`LensFrameAudits.idr`](Library/Wiki/LensFrameAudits.idr) — Live deflection spread and frame-covariant 3D observation (`Space 3 == PureMultiset`) through `observeRotatedMoment3D`.
+- [`LensFrameAudits.idr`](Library/Wiki/LensFrameAudits.idr) — Live deflection spread, frame-covariant 3D observation (`Space 3 == PureMultiset`) through `observeRotatedMoment3D`, and **Audit 10** emergent dynamical Regge curvature (`observeReggeVertexStar`: exact vacuum/linear/uniform-load/spacelike flatness, 2D & 3D dipole positive curvature with mass monotonicity, `Space 3 == PureMultiset` parity, and 3D rim-ring negative hyperbolic saddle curvature).
 
 ## Building & Running
 

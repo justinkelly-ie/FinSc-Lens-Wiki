@@ -98,3 +98,111 @@ runFrameAudit = do
         ]
   traverse_ putStrLn lines
   pure (pass, lines)
+
+--------------------------------------------------------------------------------
+-- AUDIT 10: EMERGENT DYNAMICAL REGGE CURVATURE FROM BLIND `loadMaxel` PACING
+--------------------------------------------------------------------------------
+
+||| Evolves a 2D seed inside `FlatBlackBox (Space 2)` and observes Regge curvature via `PureObservation`.
+export
+runFlat2DRegge : DynamicsParams -> Nat -> EvolutionState (Space 2) -> (SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
+runFlat2DRegge params steps seed (cx, cy, r) = App1.do
+  let ax = spaceBasis {n = 2}
+      (v0, v1, v2, v3) = reggeStar2D ax cx cy r
+  u0  <- bootFlatWith ax
+  u1  <- injectFlatState seed u0
+  u2  <- stepFlatN steps params u1
+  obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
+  let MkPureObs u3 rep _ = obs
+  _   <- closeFlat0D u3
+  App1.pure rep
+
+||| Evolves a 3D seed inside `FlatBlackBox (Space 3)` and observes Regge curvature via `PureObservation`.
+export
+runFlat3DRegge : DynamicsParams -> Nat -> EvolutionState (Space 3) -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
+runFlat3DRegge params steps seed (cx, cy, cz, r) = App1.do
+  let ax = spaceBasis {n = 3}
+      (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
+  u0  <- bootFlatWith ax
+  u1  <- injectFlatState seed u0
+  u2  <- stepFlatN steps params u1
+  obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
+  let MkPureObs u3 rep _ = obs
+  _   <- closeFlat0D u3
+  App1.pure rep
+
+||| Evolves a 3D seed inside `HereditaryBlackBox` (`PureMultiset`) and observes Regge curvature via `PureObservation`.
+export
+runHereditary3DRegge : DynamicsParams -> Nat -> EvolutionState PureMultiset -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
+runHereditary3DRegge params steps seed (cx, cy, cz, r) = App1.do
+  let ax = pureMSetBasis 3
+      (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
+  u0  <- bootHereditary0D
+  u1  <- injectHereditaryState seed u0
+  u2  <- stepHereditaryN steps params u1
+  obs <- observeHereditaryPure
+           (\root => observeReggeVertexStar ax params v0 v1 v2 v3 (unpackRootToEvolutionState root).stateData)
+           u2
+  let MkPureObs u3 rep _ = obs
+  _   <- closeHereditary0D u3
+  App1.pure rep
+
+||| Seeds 3 equal dipoles at the rim vertices of `reggeStar3D ax 0 0 0 2` to form a hollow hyperbolic saddle center.
+public export
+seedRimSaddle3D : Ord k => AxisBasis k -> BoxInt -> EvolutionState k
+seedRimSaddle3D ax amp =
+  seedBoundDipole ax [2, -2, 0]  [2, -2, 1] amp <+>
+  seedBoundDipole ax [0, 2, -2]  [1, 2, -2] amp <+>
+  seedBoundDipole ax [-2, 0, 2]  [-2, 1, 2] amp
+
+export
+runReggeCurvatureAudit : Has [Console] e => App e (Bool, List String)
+runReggeCurvatureAudit = do
+  let pLin = canonDynamicsParams ModeLinear
+      pSpr = canonDynamicsParams (ModeFactor 1 4)
+      ax2  = spaceBasis {n = 2}
+      ax3  = spaceBasis {n = 3}
+      ax3B = pureMSetBasis 3
+      dp2D     = seedBoundDipole ax2  [0, 0]    [0, 1]    4096
+      dp3DLow  = seedBoundDipole ax3  [0, 0, 0] [0, 0, 1] 2048
+      dp3DHigh = seedBoundDipole ax3  [0, 0, 0] [0, 0, 1] 4096
+      dp3DHiB  = seedBoundDipole ax3B [0, 0, 0] [0, 0, 1] 4096
+      rim3D    = seedRimSaddle3D ax3 1500
+  repVac3D <- app1 (runFlat3DRegge pSpr 4 neutral  (0, 0, 0, 2))
+  repLin3D <- app1 (runFlat3DRegge pLin 4 dp3DHigh (0, 0, 0, 2))
+  rep2D    <- app1 (runFlat2DRegge pSpr 4 dp2D     (0, 0, 1))
+  repLow3D <- app1 (runFlat3DRegge pSpr 4 dp3DLow  (0, 0, 0, 2))
+  repHi3DA <- app1 (runFlat3DRegge pSpr 4 dp3DHigh (0, 0, 0, 2))
+  repHi3DB <- app1 (runHereditary3DRegge pSpr 4 dp3DHiB (0, 0, 0, 2))
+  repFar3D <- app1 (runFlat3DRegge pSpr 4 dp3DHigh (10, 0, 0, 2))
+  repSad3D <- app1 (runFlat3DRegge pSpr 4 rim3D    (0, 0, 0, 2))
+  let flatOk   = isValidReggeVertexReport repVac3D && (repVac3D.rvGramDet == 0) &&
+                 isValidReggeVertexReport repLin3D && (repLin3D.rvGramDet == 0) &&
+                 isValidReggeVertexReport repFar3D && (repFar3D.rvGramDet == 0)
+      pos2DOk  = isValidReggeVertexReport rep2D && (rep2D.rvGramDet > 0) &&
+                 propGt rep2D.rvNormalizedDet (MkProportion 0 1)
+      pos3DOk  = isJust (toSubsetBy isValidReggeVertexReport repLow3D) &&
+                 isJust (toSubsetBy isValidReggeVertexReport repHi3DA) &&
+                 (repLow3D.rvGramDet > 0) && (repHi3DA.rvGramDet > 0) &&
+                 propGt repHi3DA.rvNormalizedDet repLow3D.rvNormalizedDet
+      parityOk = repHi3DA == repHi3DB
+      saddleOk = isJust (toSubsetBy isValidReggeVertexReport repSad3D) &&
+                 (repSad3D.rvGramDet < 0) &&
+                 propLt repSad3D.rvNormalizedDet (MkProportion 0 1)
+      pass     = flatOk && pos2DOk && pos3DOk && parityOk && saddleOk
+      lines    =
+        [ "----------------------------------------------------------------"
+        , "[Audit 10] Emergent Dynamical Regge Curvature from Blind `loadMaxel` Pacing"
+        , "  * Flatness (vacuum / ModeLinear / outside c=1 cone): ok=" ++ show flatOk ++
+          " (vac=" ++ show repVac3D.rvGramDet ++ ", lin=" ++ show repLin3D.rvGramDet ++ ", far=" ++ show repFar3D.rvGramDet ++ ")"
+        , "  * 2D Dipole Gravity Well (amp=4096, r=1): ok=" ++ show pos2DOk ++
+          " -> det>0=" ++ show (rep2D.rvGramDet > 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport rep2D)
+        , "  * 3D Dipole Mass Monotonicity (amp=2048 < amp=4096, r=2): ok=" ++ show pos3DOk ++
+          " -> det2048>0=" ++ show (repLow3D.rvGramDet > 0) ++ ", det4096>0=" ++ show (repHi3DA.rvGramDet > 0)
+        , "  * 3D Model A (Space 3) == Model B (PureMultiset) Parity: ok=" ++ show parityOk
+        , "  * 3D Rim-Ring Hyperbolic Saddle (3x amp=1500 at r=2): ok=" ++ show saddleOk ++
+          " -> det<0=" ++ show (repSad3D.rvGramDet < 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport repSad3D)
+        , "  -> Audit 10 (Dynamical Regge Curvature) pass=" ++ show pass
+        ]
+  traverse_ putStrLn lines
+  pure (pass, lines)

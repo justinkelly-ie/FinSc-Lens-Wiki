@@ -23,15 +23,16 @@ runLensExperimentSuite quickOnly = do
   putStrLn ("  [LensHorizonSpec]   Horizon freeze, Goh factors, Proportion & EndAudit verified: " ++ show hOk)
   (p1, _) <- runAudit1
   (p3, _) <- runAudit3
+  (p10, _) <- runReggeCurvatureAudit
   if quickOnly
-    then pure (hOk && p1 && p3)
+    then pure (hOk && p1 && p3 && p10)
     else do
       (p4, _, cA) <- runAudit4and5
       (p6, _)     <- runAudit6 cA
       (p7, _)     <- runAudit7
       (p8, _)     <- runAudit8
       (p9, _)     <- runFrameAudit
-      pure (hOk && p1 && p3 && p4 && p6 && p7 && p8 && p9)
+      pure (hOk && p1 && p3 && p10 && p4 && p6 && p7 && p8 && p9)
 
 covering
 main : IO ()
