@@ -52,6 +52,7 @@ checkLensHorizonAndReadoutSuite =
       raw3 = observeStateMoment3D ax3 dp3
       rot3 = observeRotatedMoment3D ax3 blueMetric rot dp3
       nB   = rotorNorm blueMetric rot
+      ea2  = MkEndAudit dp2 400 True True True 0
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
@@ -60,5 +61,7 @@ checkLensHorizonAndReadoutSuite =
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
      (metricQuadrance blueMetric rot3 == nB * nB * metricQuadrance blueMetric raw3) &&
-     (closeNetSum (classifyFlatClose dp2) == 0)
+     (closeNetSum (classifyFlatClose dp2) == 0) &&
+     isValidEndAudit ea2 &&
+     isJust (toSubsetBy isValidEndAudit ea2)
 ```

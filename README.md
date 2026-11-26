@@ -1,18 +1,23 @@
 # FinSc-Lens-Wiki
 
-**Literate Idris 2 specifications and `QTT 0` proofs for [`FinSc-Lens`](../FinSc-Lens).**
+**Literate Idris 2 specifications, `QTT 0` proofs, and multi-observer experimental suites for [`FinSc-Lens`](../FinSc-Lens).**
 
-## Pages
+## Pages & Experiment Modules
 
-- [`LensSterlingSpec.md`](Library/Wiki/LensSterlingSpec.md) — Overview of `FinSc-Lens` and full Sterling Definition Audit (Recognition + Equality across every `data`, `record`, and type alias).
-- [`LensHorizonSpec.md`](Library/Wiki/LensHorizonSpec.md) — Literate walkthrough and `QTT 0 Refl` proofs covering `Observer = Time` horizons, Goh spread stream freeze-out, quenched `TopologicalRelic` skeletons, and exact `Proportion` / `Rotor` external readouts.
+- [`LensSterlingSpec.md`](Library/Wiki/LensSterlingSpec.md) — Overview of `FinSc-Lens` and full Sterling Definition Audit across `Horizons`, `Measurements`, and `Lab` (`StepTel`, `EndAudit`, `BlackBoxLab`).
+- [`LensHorizonSpec.md`](Library/Wiki/LensHorizonSpec.md) — Literate walkthrough and `QTT 0 Refl` + runtime proofs covering `Observer = Time` horizons, Goh spread stream freeze-out, quenched `TopologicalRelic` skeletons, and exact `Proportion` / `Rotor` external readouts.
+- [`LensBoundaryAudits.idr`](Library/Wiki/LensBoundaryAudits.idr) — Audits 1 & 3: 0D root conservation, `Dec`/`Subset` boundary guards (`InvalidMultisetTextError`, `UnbalancedVacuumSplitError`, `InvalidHorizonSpecError`), `RetroTime` freeze cutoffs, and non-interfering `ExternalLens` / `PureObservation`.
+- [`LensLoadAudits.idr`](Library/Wiki/LensLoadAudits.idr) — Audits 4 & 5: causal `1`-hop interaction load self-trapping, equal-quadrance 2-body deflection, `c = 1` spacelike light-cone proof, anisotropic stress quadrupole, and `FlatBlackBox (Space 2) == HereditaryBlackBox` parity across `(1, 4)`, `(2, 2)`, and `(4, 1)`.
+- [`LensRelicAudits.idr`](Library/Wiki/LensRelicAudits.idr) — Audits 6, 7 & 8: Goh spread streams, `TopologicalRelic` attractors, emergent 3D parity (`hereditaryLab 2`), string-breaking threshold, `GohBound` lifetime, CP-like skew baths, plaquette collisions, and hypothesis falsification.
+- [`LensFrameAudits.idr`](Library/Wiki/LensFrameAudits.idr) — Live deflection spread and frame-covariant 3D observation (`Space 3 == PureMultiset`) through `observeRotatedMoment3D`.
 
 ## Building & Running
 
 ```bash
 cd FinSc-Lens-Wiki
 idris2 --build FinSc-Lens-Wiki.ipkg
-./build/exec/finsc-lens-wiki
+./build/exec/finsc-lens-wiki           # Full suite (Sterling + Horizon + all multi-observer experiments)
+./build/exec/finsc-lens-wiki --quick   # Fast Sterling + Horizon + Boundary/Lens checks only
 ```
 
 ## License

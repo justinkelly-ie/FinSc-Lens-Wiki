@@ -10,6 +10,7 @@ import FinScSpace
 import FinScLens
 import FinScLens.Horizons
 import FinScLens.Measurements
+import FinScLens.Lab
 
 %default total
 ```
@@ -30,6 +31,9 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `TwoBodyReport` | `FinScLens.Measurements` — `Proportion` centroids + `BoxInt` fluxes/quadrances | **Yes** | **Recognition:** `isValidTwoBodyReport` (`isAffineRatio` + `isValidQuadBounds`). **Equality:** `Eq TwoBodyReport`. |
 | `CausalLightConeReport` | `FinScLens.Measurements` — spacelike flag + `Proportion`/`BoxInt` cone readouts | **Yes** | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`. |
 | `AnisotropicStressReport` | `FinScLens.Measurements` — quadrupole `BoxInt`s + `Proportion` probe centroids | **Yes** | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`. |
+| `StepTel` | `FinScLens.Lab` — `(stQuad : BoxInt, stWork : Nat, stBalOk : Bool)` | **Yes** | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** `Eq StepTel` & `Show`. |
+| `EndAudit k` | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)` | **Yes** | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`. |
+| `BlackBoxLab e box k` | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepMode, labQuadrance, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`. |
 
 ## Compile-Time `QTT 0` Sterling Verification
 
@@ -54,6 +58,7 @@ public export
        lcBad  = MkCausalLightConeReport True pOk pOk 0 pOk pOk pBad 0
        asOk   = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pOk 0 True 0
        asBad  = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pBad 0 True 0
+       tel    = MkStepTel 400 4 True
    in (hSpec == hSpec) &&
       (hObs == hObs) &&
       (clsFrz == clsFrz) &&
@@ -69,6 +74,8 @@ public export
       not (isValidHorizonSpec (MkHorizonSpec OpenFuture 0 2)) &&
       not (isValidHorizonSpec (MkHorizonSpec (StaticTime 4 0) 0 2)) &&
       isBalancedSplit (5, -5) &&
+      (tel == tel) &&
+      isValidStepTel tel &&
       not (isValidSelfTrapReport (MkSelfTrapReport 10 10 10 (MkProportion 3 2) 0 1)) &&
       not (isValidExcitationReport (MkExcitationReport pOk pOk 0 20 10 10 0 1))) = True
 prfLensSterlingSuite = Refl
