@@ -17,20 +17,6 @@ import FinScLens
 -- (Static Layer 2 Chromogeometry & Rotor tests live in FinSc-Space-Wiki.)
 --------------------------------------------------------------------------------
 
-public export
-stepFlatN : GroupCoord k => Nat -> DynamicsParams -> (1 u : FlatBlackBox k) -> App1 e (FlatBlackBox k)
-stepFlatN Z       _ u = App1.pure1 u
-stepFlatN (S rem) p u = App1.do
-  u1 <- stepFlatWith p u
-  stepFlatN rem p u1
-
-public export
-stepHereditaryN : Nat -> DynamicsParams -> (1 u : HereditaryBlackBox) -> App1 e HereditaryBlackBox
-stepHereditaryN Z       _ u = App1.pure1 u
-stepHereditaryN (S rem) p u = App1.do
-  u1 <- stepHereditaryWith 3 p u
-  stepHereditaryN rem p u1
-
 ||| Canonical external observer frame (`N_blue = 4 + 1 + 1 + 4 = 10`).
 public export
 observerRotor : Rotor
@@ -42,7 +28,7 @@ runFlat3DFrame : App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3), BoxIn
 runFlat3DFrame = App1.do
   u0  <- bootFlatWith (spaceBasis {n = 3})
   u1  <- injectFlatState (seedBoundDipole (spaceBasis {n = 3}) [1, 0, 0] [0, 0, 1] 2048) u0
-  u2  <- stepFlatN 4 (canonDynamicsParams (ModeFactor 1 4)) u1
+  u2  <- stepFlatStepsWith 4 (canonDynamicsParams (ModeFactor 1 4)) u1
   obs <- observeFlatPure (observeRotatedMoment3D spaceBasis blueMetric observerRotor) u2
   let MkPureObs u3 mRot _ = obs
   st  <- closeFlat0D u3
@@ -54,7 +40,7 @@ runHereditary3DFrame : App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3),
 runHereditary3DFrame = App1.do
   u0  <- bootHereditary0D
   u1  <- injectHereditaryState (seedBoundDipole (pureMSetBasis 3) [1, 0, 0] [0, 0, 1] 2048) u0
-  u2  <- stepHereditaryN 4 (canonDynamicsParams (ModeFactor 1 4)) u1
+  u2  <- stepHereditaryStepsWith 3 4 (canonDynamicsParams (ModeFactor 1 4)) u1
   obs <- observeHereditaryPure
            (\r => observeRotatedMoment3D (pureMSetBasis 3) blueMetric observerRotor
                     (unpackRootToEvolutionState r).stateData) u2
@@ -111,7 +97,7 @@ runFlat2DRegge params steps seed (cx, cy, r) = App1.do
       (v0, v1, v2, v3) = reggeStar2D ax cx cy r
   u0  <- bootFlatWith ax
   u1  <- injectFlatState seed u0
-  u2  <- stepFlatN steps params u1
+  u2  <- stepFlatStepsWith steps params u1
   obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
   let MkPureObs u3 rep _ = obs
   _   <- closeFlat0D u3
@@ -125,7 +111,7 @@ runFlat3DRegge params steps seed (cx, cy, cz, r) = App1.do
       (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
   u0  <- bootFlatWith ax
   u1  <- injectFlatState seed u0
-  u2  <- stepFlatN steps params u1
+  u2  <- stepFlatStepsWith steps params u1
   obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
   let MkPureObs u3 rep _ = obs
   _   <- closeFlat0D u3
@@ -139,7 +125,7 @@ runHereditary3DRegge params steps seed (cx, cy, cz, r) = App1.do
       (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
   u0  <- bootHereditary0D
   u1  <- injectHereditaryState seed u0
-  u2  <- stepHereditaryN steps params u1
+  u2  <- stepHereditaryStepsWith 3 steps params u1
   obs <- observeHereditaryPure
            (\root => observeReggeVertexStar ax params v0 v1 v2 v3 (unpackRootToEvolutionState root).stateData)
            u2

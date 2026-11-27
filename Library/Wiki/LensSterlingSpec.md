@@ -34,7 +34,7 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `ReggeVertexReport` | `FinScLens.Measurements` — 3 face quadreas `A_i`, 3 apex spreads, `rvGramDet`, scale-free `rvNormalizedDet` | **Yes** | **Recognition:** `isValidReggeVertexReport` (`A_i > 0` non-degenerate faces + affine `Proportion`s). **Equality:** `Eq ReggeVertexReport` & `Show`. |
 | `StepTel` | `FinScLens.Lab` — `(stQuad : BoxInt, stWork : Nat, stBalOk : Bool)` | **Yes** | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** `Eq StepTel` & `Show`. |
 | `EndAudit k` | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)` | **Yes** | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`. |
-| `BlackBoxLab e box k` | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepMode, labQuadrance, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`. |
+| `BlackBoxLab e box k` | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labQuadrance, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`. |
 
 ## Compile-Time `QTT 0` Sterling Verification
 
