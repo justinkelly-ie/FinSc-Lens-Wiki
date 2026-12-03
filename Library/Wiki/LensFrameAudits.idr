@@ -17,10 +17,10 @@ import FinScLens
 -- (Static Layer 2 Chromogeometry & Rotor tests live in FinSc-Space-Wiki.)
 --------------------------------------------------------------------------------
 
-||| Canonical external observer frame (`N_blue = 4 + 1 + 1 + 4 = 10`).
+||| Canonical external observer frame `(2, (1, -1, 2))` (`N_blue = 4 + 1 + 1 + 4 = 10`).
 public export
-observerRotor : Box BoxInt (Fin 4)
-observerRotor = mkRotor 2 (vec3Box 1 (-1) 2)
+observerVec : Box BoxInt (Fin 3)
+observerVec = vec3Box 1 (-1) 2
 
 ||| Evolves a 3D dipole in any `BlackBoxLab` and observes its rotated moment through `PureObservation`.
 export
@@ -31,7 +31,7 @@ runLab3DFrame :
 runLab3DFrame lab = App1.do
   let seed = seedBoundDipole lab.labBasis [1, 0, 0] [0, 0, 1] 2048
   (mRot, ea) <- bootInjectObserveAndClose lab (ModeFactor 1 4) 4 seed
-                  (observeRotatedMoment3D lab.labBasis blueMetric observerRotor)
+                  (observeRotatedMoment3D lab.labBasis blueMetric 2 observerVec)
   App1.pure (mRot, observeStateMoment3D lab.labBasis ea.eaState, ea.eaQuad)
 
 ||| Live 2D deflection spread of an 18-sweep directed pulse with and without a top dipole load.
@@ -55,7 +55,7 @@ runFrameAudit = do
   (fRot, fRaw, fQ) <- app1 (runLab3DFrame (flatLab {n = 3}))
   (hRot, hRaw, hQ) <- app1 (runLab3DFrame (hereditaryLab 3))
   let deflOk = isAffineRatio sVac && isAffineRatio sDp && isValidProportion sDp && not (sVac == sDp)
-      nBlue  = rotorNorm blueMetric observerRotor
+      nBlue  = 4 + metricQuadrance blueMetric observerVec
       frmOk  = (fRaw == hRaw) && (fRot == hRot) && (fQ == hQ) && (fRaw /= BoxLeaf) &&
                (metricQuadrance blueMetric fRot == nBlue * nBlue * metricQuadrance blueMetric fRaw)
       pass   = deflOk && frmOk

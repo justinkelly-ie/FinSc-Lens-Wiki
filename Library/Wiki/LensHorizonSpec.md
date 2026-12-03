@@ -36,7 +36,7 @@ prfLensHorizonQuick = Refl
 
 ## 2. Goh Spread Factor Stream, Exact `Proportion` Readouts & 3D Frame Observation
 
-Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `rotorActionMaxel blueMetric observerRotor` externally to `EvolutionState k`:
+Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionMaxel3 blueMetric 2 (vec3Box 1 (-1) 2)` externally to `EvolutionState k`:
 
 ```idris
 public export
@@ -48,10 +48,10 @@ checkLensHorizonAndReadoutSuite =
       shr  = fieldCoreQuadranceShare ax2 [-1, -1] [1, 2] dp2
       ax3  = spaceBasis {n = 3}
       dp3  = seedBoundDipole ax3 [1, 0, 0] [0, 0, 1] 2
-      rot  = mkRotor 2 (vec3Box 1 (-1) 2)
+      rotV = vec3Box 1 (-1) 2
       raw3 = observeStateMoment3D ax3 dp3
-      rot3 = observeRotatedMoment3D ax3 blueMetric rot dp3
-      nB   = rotorNorm blueMetric rot
+      rot3 = observeRotatedMoment3D ax3 blueMetric 2 rotV dp3
+      nB   = 4 + metricQuadrance blueMetric rotV
       ea2  = MkEndAudit dp2 400 True True True 0
       pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
