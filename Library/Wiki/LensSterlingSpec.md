@@ -65,8 +65,8 @@ public export
        lcBad  = MkCausalLightConeReport True pOk prOk pOk prBad
        asOk   = MkAnisotropicStressReport 0 0 prOk prOk True 0
        asBad  = MkAnisotropicStressReport 0 0 prOk prBad True 0
-       rvOk   = MkReggeVertexReport 4 4 4 (MkProportion 3 4) (MkProportion 3 4) (MkProportion 3 4) 0 (MkProportion 0 1)
-       rvBad  = MkReggeVertexReport 0 4 4 (MkProportion 3 4) (MkProportion 3 4) (MkProportion 3 4) 0 (MkProportion 0 1)
+       rvOk   = MkReggeVertexReport (fromListBox [(FZ, 4), (FS FZ, 4), (FS (FS FZ), 4)]) [MkProportion 3 4, MkProportion 3 4, MkProportion 3 4] 0 (MkProportion 0 1)
+       rvBad  = MkReggeVertexReport (fromListBox [(FZ, 0), (FS FZ, 4), (FS (FS FZ), 4)]) [MkProportion 3 4, MkProportion 3 4, MkProportion 3 4] 0 (MkProportion 0 1)
        tel    = MkStepTel 400 4 True
    in (hSpec == hSpec) &&
       (hObs == hObs) &&
