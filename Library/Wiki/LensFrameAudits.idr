@@ -29,9 +29,9 @@ runFlat3DFrame = App1.do
   u0  <- bootFlatWith (spaceBasis {n = 3})
   u1  <- injectFlatState (seedBoundDipole (spaceBasis {n = 3}) [1, 0, 0] [0, 0, 1] 2048) u0
   u2  <- stepFlatStepsWith 4 (canonDynamicsParams (ModeFactor 1 4)) u1
-  obs <- observeFlatPure (observeRotatedMoment3D spaceBasis blueMetric observerRotor) u2
+  obs <- observeClosedPure (observeRotatedMoment3D spaceBasis blueMetric observerRotor) u2
   let MkPureObs u3 mRot _ = obs
-  st  <- closeFlat0D u3
+  st  <- closeClosed0D u3
   App1.pure (mRot, observeStateMoment3D spaceBasis st, stateQuadrance st)
 
 ||| Evolves the same 3D dipole in Model B and observes its rotated moment through `PureObservation`.
@@ -41,11 +41,11 @@ runHereditary3DFrame = App1.do
   u0  <- bootHereditary0D
   u1  <- injectHereditaryState (seedBoundDipole (pureMSetBasis 3) [1, 0, 0] [0, 0, 1] 2048) u0
   u2  <- stepHereditaryStepsWith 3 4 (canonDynamicsParams (ModeFactor 1 4)) u1
-  obs <- observeHereditaryPure
+  obs <- observeClosedPure
            (\r => observeRotatedMoment3D (pureMSetBasis 3) blueMetric observerRotor
                     (unpackRootToEvolutionState r).stateData) u2
   let MkPureObs u3 mRot _ = obs
-  root <- closeHereditary0D u3
+  root <- closeClosed0D u3
   let st = (unpackRootToEvolutionState root).stateData
   App1.pure (mRot, observeStateMoment3D (pureMSetBasis 3) st, stateQuadrance st)
 
@@ -89,7 +89,7 @@ runFrameAudit = do
 -- AUDIT 10: EMERGENT DYNAMICAL REGGE CURVATURE FROM BLIND `loadMaxel` PACING
 --------------------------------------------------------------------------------
 
-||| Evolves a 2D seed inside `FlatBlackBox (Space 2)` and observes Regge curvature via `PureObservation`.
+||| Evolves a 2D seed inside `ClosedBox (AxisBasis (Space 2)) (EvolutionState (Space 2))` and observes Regge curvature via `PureObservation`.
 export
 runFlat2DRegge : DynamicsParams -> Nat -> EvolutionState (Space 2) -> (SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
 runFlat2DRegge params steps seed (cx, cy, r) = App1.do
@@ -98,12 +98,12 @@ runFlat2DRegge params steps seed (cx, cy, r) = App1.do
   u0  <- bootFlatWith ax
   u1  <- injectFlatState seed u0
   u2  <- stepFlatStepsWith steps params u1
-  obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
+  obs <- observeClosedPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
   let MkPureObs u3 rep _ = obs
-  _   <- closeFlat0D u3
+  _   <- closeClosed0D u3
   App1.pure rep
 
-||| Evolves a 3D seed inside `FlatBlackBox (Space 3)` and observes Regge curvature via `PureObservation`.
+||| Evolves a 3D seed inside `ClosedBox (AxisBasis (Space 3)) (EvolutionState (Space 3))` and observes Regge curvature via `PureObservation`.
 export
 runFlat3DRegge : DynamicsParams -> Nat -> EvolutionState (Space 3) -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
 runFlat3DRegge params steps seed (cx, cy, cz, r) = App1.do
@@ -112,12 +112,12 @@ runFlat3DRegge params steps seed (cx, cy, cz, r) = App1.do
   u0  <- bootFlatWith ax
   u1  <- injectFlatState seed u0
   u2  <- stepFlatStepsWith steps params u1
-  obs <- observeFlatPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
+  obs <- observeClosedPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
   let MkPureObs u3 rep _ = obs
-  _   <- closeFlat0D u3
+  _   <- closeClosed0D u3
   App1.pure rep
 
-||| Evolves a 3D seed inside `HereditaryBlackBox` (`PureMultiset`) and observes Regge curvature via `PureObservation`.
+||| Evolves a 3D seed inside `ClosedBox () Configuration` (`PureMultiset`) and observes Regge curvature via `PureObservation`.
 export
 runHereditary3DRegge : DynamicsParams -> Nat -> EvolutionState PureMultiset -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
 runHereditary3DRegge params steps seed (cx, cy, cz, r) = App1.do
@@ -126,11 +126,11 @@ runHereditary3DRegge params steps seed (cx, cy, cz, r) = App1.do
   u0  <- bootHereditary0D
   u1  <- injectHereditaryState seed u0
   u2  <- stepHereditaryStepsWith 3 steps params u1
-  obs <- observeHereditaryPure
+  obs <- observeClosedPure
            (\root => observeReggeVertexStar ax params v0 v1 v2 v3 (unpackRootToEvolutionState root).stateData)
            u2
   let MkPureObs u3 rep _ = obs
-  _   <- closeHereditary0D u3
+  _   <- closeClosed0D u3
   App1.pure rep
 
 ||| Seeds 3 equal dipoles at the rim vertices of `reggeStar3D ax 0 0 0 2` to form a hollow hyperbolic saddle center.

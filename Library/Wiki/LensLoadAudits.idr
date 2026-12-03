@@ -432,7 +432,7 @@ mkAudit4and5Lines cA par okA pass =
   , "    - Anisotropic Stress (A) -> " ++ show cA.lcAniso
   , "  * Criteria Check (Canonical ModeSpread 4A/4B/4D/4E/4F): okA=" ++ show okA
   , "----------------------------------------------------------------"
-  , "[Audit 5] Model A (`FlatBlackBox (Space 2)`) == Model B (`HereditaryBlackBox`) Parity Matrix (4-Sweep)"
+  , "[Audit 5] Model A (`ClosedBox (Space 2)`) == Model B (`ClosedBox Configuration`) Parity Matrix (4-Sweep)"
   , "  * Multi-Mode Model A == Model B Parity (4 sweeps, anti/sym/zero-sum):"
   , modeLine "ModeSpread  (1,4)" par.psSpr
   , modeLine "ModeBalanced(2,2)" par.psBal

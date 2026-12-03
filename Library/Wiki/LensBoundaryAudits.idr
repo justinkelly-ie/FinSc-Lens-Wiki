@@ -43,7 +43,7 @@ runFlatGuardedSplitBoundary settingTxt wA wB = do
   st <- app1 $ App1.do
     u0 <- bootFlatWith (spaceBasis {n = 2})
     u1 <- splitFlatFromVacuum p50 p50 wA u0
-    closeFlat0D u1
+    closeClosed0D u1
   pure (classifyFlatClose st)
 
 export
@@ -59,14 +59,14 @@ runFlatHorizonProbe spec = do
   rep <- app1 $ App1.do
     u0  <- bootFlatWith (spaceBasis {n = 2})
     u1  <- splitFlatFromVacuum p50 p30 (MkBoxInt 14) u0
-    obs <- observeFlatPure
+    obs <- observeClosedPure
              (\st =>
                 let baseWork     = weightMagnitude (lookupMaxel p50 p50 st.polarityMaxel)
                     workPerCycle = if baseWork == 0 then 0 else baseWork + 2 * validSpec.retroDepth
                 in observeHorizonFreeze validSpec workPerCycle)
              u1
     let MkPureObs u2 rep _ = obs
-    _ <- closeFlat0D u2
+    _ <- closeClosed0D u2
     App1.pure rep
   case rep.freezeReason of
     YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
@@ -84,7 +84,7 @@ runHereditaryGuardedSplitBoundary settingTxt wA wB = do
   root <- app1 $ App1.do
     u0 <- bootHereditary0D
     u1 <- splitHereditaryFromVacuum p50 p50 payload u0
-    closeHereditary0D u1
+    closeClosed0D u1
   pure (classifyHereditaryClose root)
 
 export
@@ -105,9 +105,9 @@ runHereditaryHorizonProbe spec crossingPayload = do
   rep <- app1 $ App1.do
     u0  <- bootHereditary0D
     u1  <- splitHereditaryFromVacuum p50 p30 crossingPayload u0
-    obs <- observeHereditaryPure (applyExternalLens lens) u1
+    obs <- observeClosedLens lens u1
     let MkPureObs u2 rep _ = obs
-    _ <- closeHereditary0D u2
+    _ <- closeClosed0D u2
     App1.pure rep
   case rep.freezeReason of
     YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
@@ -186,9 +186,9 @@ probeFrozenCycles act =
                other => pure (0, "OTHER:" ++ show other))
 
 export
-driveUnobservedUnified : Nat -> Nat -> (1 u : HereditaryBlackBox) -> App1 {u = Any} e String
+driveUnobservedUnified : Nat -> Nat -> (1 u : ClosedBox () Configuration) -> App1 {u = Any} e String
 driveUnobservedUnified Z Z u = App1.do
-  r <- closeHereditary0D u
+  r <- closeClosed0D u
   App1.pure (closeOutcomeText (classifyHereditaryClose r))
 driveUnobservedUnified Z (S urem) u = App1.do
   u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
@@ -212,28 +212,28 @@ runHereditaryUnobservedRef = App1.do
   driveUnobservedUnified 3 3 u1
 
 export
-driveObservedZoomedTest : Nat -> (1 u : HereditaryBlackBox) -> Bool -> App1 {u = Any} e (String, Bool)
+driveObservedZoomedTest : Nat -> (1 u : ClosedBox () Configuration) -> Bool -> App1 {u = Any} e (String, Bool)
 driveObservedZoomedTest Z u snapsOk = App1.do
-  r <- closeHereditary0D u
+  r <- closeClosed0D u
   App1.pure (closeOutcomeText (classifyHereditaryClose r), snapsOk)
 driveObservedZoomedTest (S rem) u snapsOk = App1.do
   u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  obsS <- observeHereditaryPure (applyExternalLens (zoomedPureLens (blackShift 2) emptyHMSet (/= emptyHMSet))) u1
+  obsS <- observeClosedLens (zoomedPureLens (blackShift 2) emptyHMSet (/= emptyHMSet)) u1
   let MkPureObs u2 sOk _ = obsS
-  obsT <- observeHereditaryPure (applyExternalLens (zoomedPureLens emptyHMSet (blackShift 1) (/= emptyHMSet))) u2
+  obsT <- observeClosedLens (zoomedPureLens emptyHMSet (blackShift 1) (/= emptyHMSet)) u2
   let MkPureObs u3 tOk _ = obsT
-  obsR <- observeHereditaryPure (applyExternalLens (zoomedPureLens (redShift 1) (redShift 1) renderPureMultiset)) u3
+  obsR <- observeClosedLens (zoomedPureLens (redShift 1) (redShift 1) renderPureMultiset) u3
   let MkPureObs u4 txt _ = obsR
   driveObservedZoomedTest rem u4 (snapsOk && sOk && tOk && txt /= "" && txt /= "[]")
 
 export
-driveObservedZoomedWarmup : Nat -> (1 u : HereditaryBlackBox) -> App1 {u = Any} e (String, Bool)
+driveObservedZoomedWarmup : Nat -> (1 u : ClosedBox () Configuration) -> App1 {u = Any} e (String, Bool)
 driveObservedZoomedWarmup Z u = App1.do
   uw <- injectHereditaryState (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512) u
   driveObservedZoomedTest 3 uw True
 driveObservedZoomedWarmup (S rem) u = App1.do
   u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  obsW <- observeHereditaryPure (applyExternalLens (zoomedPureLens (blackShift 1) (redShift 1) (/= emptyHMSet))) u1
+  obsW <- observeClosedLens (zoomedPureLens (blackShift 1) (redShift 1) (/= emptyHMSet)) u1
   let MkPureObs u2 _ _ = obsW
   driveObservedZoomedWarmup rem u2
 

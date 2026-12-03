@@ -401,7 +401,7 @@ mkAudit6Lines gs wDp wVac (e3D, ok3D) (gohOk, quadMonoOk, quiescenceOk, pass) =
     " (t3: [" ++ show gs.gsPairQA3 ++ "," ++ show gs.gsPairQB3 ++ "] -> t6: [" ++ show gs.gsPairQA6 ++ "," ++ show gs.gsPairQB6 ++ "], netA=netB=0)"
   , "  * 6-B Canonical ModeSpread (1,4) StreamSkip Quiescence (" ++ show quiescenceOk ++ "):"
   , "    - dipoleOnly: " ++ showPacedStats wDp ++ " | vac: " ++ showPacedStats wVac
-  , "  * 6-3D Emergent 3D Causal Load & FlatBlackBox (Space 3) == HereditaryBlackBox Parity (" ++ show ok3D ++
+  , "  * 6-3D Emergent 3D Causal Load & Model A (Space 3) == Model B (`Configuration`) Parity (" ++ show ok3D ++
     ", parity3D=" ++ show e3D.e3Parity3D ++ ", axes=" ++ show e3D.e3AxesCount ++ ", neighbors=" ++ show e3D.e3UnitCount ++ "):"
   , "    - 3D Vacuum Z-Band(B)-> " ++ show e3D.e3VacZ
   , "    - 3D +Z Dipole    (B)-> " ++ show e3D.e3TopZ
