@@ -19,7 +19,7 @@ import FinScLens
 
 ||| Canonical external observer frame (`N_blue = 4 + 1 + 1 + 4 = 10`).
 public export
-observerRotor : Rotor
+observerRotor : Box BoxInt (Fin 4)
 observerRotor = mkRotor 2 (vec3Box 1 (-1) 2)
 
 ||| Evolves a 3D dipole in any `BlackBoxLab` and observes its rotated moment through `PureObservation`.
