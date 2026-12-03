@@ -48,7 +48,7 @@ checkLensHorizonAndReadoutSuite =
       shr  = fieldCoreQuadranceShare ax2 [-1, -1] [1, 2] dp2
       ax3  = spaceBasis {n = 3}
       dp3  = seedBoundDipole ax3 [1, 0, 0] [0, 0, 1] 2
-      rot  = MkRotor 2 (vec3Box 1 (-1) 2)
+      rot  = mkRotor 2 (vec3Box 1 (-1) 2)
       raw3 = observeStateMoment3D ax3 dp3
       rot3 = observeRotatedMoment3D ax3 blueMetric rot dp3
       nB   = rotorNorm blueMetric rot
