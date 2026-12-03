@@ -56,10 +56,7 @@ checkLensHorizonAndReadoutSuite =
       pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 neutral
-      uLoad = setMaxelEdge v0 v0 5000000 $
-              setMaxelEdge v1 v1 5000000 $
-              setMaxelEdge v2 v2 5000000 $
-              singletonMaxelEdge v3 v3 (MkBoxInt 5000000)
+      uLoad = diagEmbedMaxel (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf [v0, v1, v2, v3])
       rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (MkEvolutionState emptyMaxel uLoad emptyMaxel)
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&

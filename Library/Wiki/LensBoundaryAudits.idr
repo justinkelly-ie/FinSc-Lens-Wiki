@@ -23,9 +23,9 @@ import FinScLens
 public export
 protonMSet : Configuration
 protonMSet =
-  MkHMSet $ setBox (scalarKeyHMSet 3) (MkBoxInt (-1))
-          $ setBox (scalarKeyHMSet 2) (MkBoxInt 2)
-          $ setBox (scalarKeyHMSet 1) (MkBoxInt 2) BoxLeaf
+  singletonHMSet (scalarKeyHMSet 1) 2 <+>
+  singletonHMSet (scalarKeyHMSet 2) 2 <+>
+  singletonHMSet (scalarKeyHMSet 3) (-1)
 
 public export
 protonSettingText : String
@@ -45,6 +45,16 @@ runFlatGuardedSplitBoundary settingTxt wA wB = do
     u1 <- splitFlatFromVacuum p50 p50 wA u0
     closeClosed0D u1
   pure (classifyFlatClose st)
+
+export
+requireNaturalCompletion :
+  Has [Exception UniverseErr] e =>
+  HorizonObservationReport -> App e HorizonObservationReport
+requireNaturalCompletion rep =
+  case rep.freezeReason of
+    YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
+    StepHorizonReached => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
+    NaturalCompletion  => pure rep
 
 export
 runFlatHorizonProbe :
@@ -68,10 +78,7 @@ runFlatHorizonProbe spec = do
     let MkPureObs u2 rep _ = obs
     _ <- closeClosed0D u2
     App1.pure rep
-  case rep.freezeReason of
-    YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
-    StepHorizonReached => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
-    NaturalCompletion  => pure rep
+  requireNaturalCompletion rep
 
 export
 runHereditaryGuardedSplitBoundary :
@@ -109,14 +116,16 @@ runHereditaryHorizonProbe spec crossingPayload = do
     let MkPureObs u2 rep _ = obs
     _ <- closeClosed0D u2
     App1.pure rep
-  case rep.freezeReason of
-    YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
-    StepHorizonReached => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
-    NaturalCompletion  => pure rep
+  requireNaturalCompletion rep
 
 --------------------------------------------------------------------------------
 -- 2. AUDIT 1: 0D ROOT CONSERVATION & BOUNDARY `Dec`/`Subset` EXCEPTION GUARD
 --------------------------------------------------------------------------------
+
+export
+catchUniverseErr : App (UniverseErr :: e) a -> (UniverseErr -> Bool) -> App e Bool
+catchUniverseErr act onErr =
+  handle act (\_ => pure False) (\err => pure (onErr err))
 
 export
 runAudit1 : Has [Console] e => App e (Bool, List String)
@@ -134,29 +143,17 @@ runAudit1 = do
   let collapseOk = (outA == Right CleanVacuumCollapse) && (outB == Right CleanVacuumCollapse)
   let renderRes  = either (\err => "UNEXPECTED_ERR:" ++ show err) show
 
-  caughtBadText <- handle (the (App (UniverseErr :: e) Bool)
-                             (do _ <- validateAndDecodeSetting "{broken_multiset"
-                                 pure False))
-                          pure
-                          (\err => case err of
-                                     InvalidMultisetTextError _ => pure True
-                                     _                          => pure False)
+  caughtBadText <- catchUniverseErr
+                     (validateAndDecodeSetting "{broken_multiset")
+                     (\case InvalidMultisetTextError _ => True; _ => False)
 
-  caughtUnbalanced <- handle (the (App (UniverseErr :: e) Bool)
-                                (do _ <- runHereditaryGuardedSplitBoundary protonSettingText 3 0
-                                    pure False))
-                             pure
-                             (\err => case err of
-                                        UnbalancedVacuumSplitError net => pure (net == 3)
-                                        _                              => pure False)
+  caughtUnbalanced <- catchUniverseErr
+                        (runHereditaryGuardedSplitBoundary protonSettingText 3 0)
+                        (\case UnbalancedVacuumSplitError net => net == 3; _ => False)
 
-  caughtOpenHorizon <- handle (the (App (UniverseErr :: e) Bool)
-                                (do _ <- runFlatHorizonProbe (MkHorizonSpec OpenFuture 0 10)
-                                    pure False))
-                             pure
-                             (\err => case err of
-                                        InvalidHorizonSpecError _ => pure True
-                                        _                         => pure False)
+  caughtOpenHorizon <- catchUniverseErr
+                         (runFlatHorizonProbe (MkHorizonSpec OpenFuture 0 10))
+                         (\case InvalidHorizonSpecError _ => True; _ => False)
 
   let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon
   let lines = [ h
@@ -186,37 +183,20 @@ probeFrozenCycles act =
                other => pure (0, "OTHER:" ++ show other))
 
 export
-driveUnobservedUnified : Nat -> Nat -> (1 u : ClosedBox () Configuration) -> App1 {u = Any} e String
-driveUnobservedUnified Z Z u = App1.do
-  r <- closeClosed0D u
-  App1.pure (closeOutcomeText (classifyHereditaryClose r))
-driveUnobservedUnified Z (S urem) u = App1.do
+stepAndObserveZoom :
+  Bool ->
+  Bool ->
+  (1 u : ClosedBox () Configuration) ->
+  App1 e (Res Bool (\_ => ClosedBox () Configuration))
+stepAndObserveZoom False _ u = App1.do
   u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  driveUnobservedUnified Z urem u1
-driveUnobservedUnified (S wrem) Z u = App1.do
-  u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  driveUnobservedUnified wrem Z u1
-driveUnobservedUnified (S Z) live@(S _) u = App1.do
-  u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  uw <- injectHereditaryState (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512) u1
-  driveUnobservedUnified Z live uw
-driveUnobservedUnified (S wrem@(S _)) live@(S _) u = App1.do
-  u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  driveUnobservedUnified wrem live u1
-
-export
-runHereditaryUnobservedRef : App1 {u = Any} e String
-runHereditaryUnobservedRef = App1.do
-  u0 <- bootHereditary0D
-  u1 <- injectHereditaryState (seedBoundDipole (pureMSetBasis 2) [4, 5] [4, 6] 8192) u0
-  driveUnobservedUnified 3 3 u1
-
-export
-driveObservedZoomedTest : Nat -> (1 u : ClosedBox () Configuration) -> Bool -> App1 {u = Any} e (String, Bool)
-driveObservedZoomedTest Z u snapsOk = App1.do
-  r <- closeClosed0D u
-  App1.pure (closeOutcomeText (classifyHereditaryClose r), snapsOk)
-driveObservedZoomedTest (S rem) u snapsOk = App1.do
+  App1.pure1 (True # u1)
+stepAndObserveZoom True True u = App1.do
+  u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
+  obsW <- observeClosedLens (zoomedPureLens (blackShift 1) (redShift 1) (/= emptyHMSet)) u1
+  let MkPureObs u2 _ _ = obsW
+  App1.pure1 (True # u2)
+stepAndObserveZoom True False u = App1.do
   u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
   obsS <- observeClosedLens (zoomedPureLens (blackShift 2) emptyHMSet (/= emptyHMSet)) u1
   let MkPureObs u2 sOk _ = obsS
@@ -224,25 +204,38 @@ driveObservedZoomedTest (S rem) u snapsOk = App1.do
   let MkPureObs u3 tOk _ = obsT
   obsR <- observeClosedLens (zoomedPureLens (redShift 1) (redShift 1) renderPureMultiset) u3
   let MkPureObs u4 txt _ = obsR
-  driveObservedZoomedTest rem u4 (snapsOk && sOk && tOk && txt /= "" && txt /= "[]")
+  App1.pure1 ((sOk && tOk && txt /= "" && txt /= "[]") # u4)
 
 export
-driveObservedZoomedWarmup : Nat -> (1 u : ClosedBox () Configuration) -> App1 {u = Any} e (String, Bool)
-driveObservedZoomedWarmup Z u = App1.do
-  uw <- injectHereditaryState (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512) u
-  driveObservedZoomedTest 3 uw True
-driveObservedZoomedWarmup (S rem) u = App1.do
-  u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  obsW <- observeClosedLens (zoomedPureLens (blackShift 1) (redShift 1) (/= emptyHMSet)) u1
-  let MkPureObs u2 _ _ = obsW
-  driveObservedZoomedWarmup rem u2
+driveHereditaryRef :
+  Bool ->
+  Nat ->
+  Nat ->
+  (1 u : ClosedBox () Configuration) ->
+  Bool ->
+  App1 {u = Any} e (String, Bool)
+driveHereditaryRef _ Z Z u snapsOk = App1.do
+  r <- closeClosed0D u
+  App1.pure (closeOutcomeText (classifyHereditaryClose r), snapsOk)
+driveHereditaryRef observeZooms Z (S lrem) u snapsOk = App1.do
+  (ok1 # u1) <- stepAndObserveZoom observeZooms False u
+  driveHereditaryRef observeZooms Z lrem u1 (snapsOk && ok1)
+driveHereditaryRef observeZooms (S wrem) live u snapsOk = App1.do
+  (_ # u1) <- stepAndObserveZoom observeZooms True u
+  case wrem of
+    Z => case live of
+           Z   => driveHereditaryRef observeZooms Z Z u1 snapsOk
+           S _ => App1.do
+             uw <- injectHereditaryState (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512) u1
+             driveHereditaryRef observeZooms Z live uw snapsOk
+    S _ => driveHereditaryRef observeZooms wrem live u1 snapsOk
 
 export
-runHereditaryZoomedObservedRef : App1 {u = Any} e (String, Bool)
-runHereditaryZoomedObservedRef = App1.do
+runHereditaryRef : Bool -> App1 {u = Any} e (String, Bool)
+runHereditaryRef observeZooms = App1.do
   u0 <- bootHereditary0D
   u1 <- injectHereditaryState (seedBoundDipole (pureMSetBasis 2) [4, 5] [4, 6] 8192) u0
-  driveObservedZoomedWarmup 3 u1
+  driveHereditaryRef observeZooms 3 3 u1 True
 
 export
 runAudit3 : Has [Console] e => App e (Bool, List String)
@@ -255,8 +248,8 @@ runAudit3 = do
   (cA2, msgA2) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runFlatHorizonProbe deepUVSpec))
   (cB0, msgB0) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe coarseSpec protonMSet))
   (cB2, msgB2) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe deepUVSpec protonMSet))
-  unobsTxt <- app1 runHereditaryUnobservedRef
-  (obsTxt, zoomSnapsOk) <- app1 runHereditaryZoomedObservedRef
+  (unobsTxt, _)           <- app1 (runHereditaryRef False)
+  (obsTxt, zoomSnapsOk) <- app1 (runHereditaryRef True)
   let nonInterfering = (unobsTxt == obsTxt) && (unobsTxt /= "[]") && zoomSnapsOk
   let okA = cA0 > cA2 && cA2 > 0
   let okB = cB0 > cB2 && cB2 > 0

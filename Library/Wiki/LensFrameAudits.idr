@@ -22,32 +22,17 @@ public export
 observerRotor : Rotor
 observerRotor = MkRotor 2 (vec3Box 1 (-1) 2)
 
-||| Evolves a 3D dipole in Model A and observes its rotated moment through `PureObservation`.
+||| Evolves a 3D dipole in any `BlackBoxLab` and observes its rotated moment through `PureObservation`.
 export
-runFlat3DFrame : App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3), BoxInt)
-runFlat3DFrame = App1.do
-  u0  <- bootFlatWith (spaceBasis {n = 3})
-  u1  <- injectFlatState (seedBoundDipole (spaceBasis {n = 3}) [1, 0, 0] [0, 0, 1] 2048) u0
-  u2  <- stepFlatStepsWith 4 (canonDynamicsParams (ModeFactor 1 4)) u1
-  obs <- observeClosedPure (observeRotatedMoment3D spaceBasis blueMetric observerRotor) u2
-  let MkPureObs u3 mRot _ = obs
-  st  <- closeClosed0D u3
-  App1.pure (mRot, observeStateMoment3D spaceBasis st, stateQuadrance st)
-
-||| Evolves the same 3D dipole in Model B and observes its rotated moment through `PureObservation`.
-export
-runHereditary3DFrame : App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3), BoxInt)
-runHereditary3DFrame = App1.do
-  u0  <- bootHereditary0D
-  u1  <- injectHereditaryState (seedBoundDipole (pureMSetBasis 3) [1, 0, 0] [0, 0, 1] 2048) u0
-  u2  <- stepHereditaryStepsWith 3 4 (canonDynamicsParams (ModeFactor 1 4)) u1
-  obs <- observeClosedPure
-           (\r => observeRotatedMoment3D (pureMSetBasis 3) blueMetric observerRotor
-                    (unpackRootToEvolutionState r).stateData) u2
-  let MkPureObs u3 mRot _ = obs
-  root <- closeClosed0D u3
-  let st = (unpackRootToEvolutionState root).stateData
-  App1.pure (mRot, observeStateMoment3D (pureMSetBasis 3) st, stateQuadrance st)
+runLab3DFrame :
+  Ord k =>
+  BlackBoxLab e box k ->
+  App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3), BoxInt)
+runLab3DFrame lab = App1.do
+  let seed = seedBoundDipole lab.labBasis [1, 0, 0] [0, 0, 1] 2048
+  (mRot, ea) <- bootInjectObserveAndClose lab (ModeFactor 1 4) 4 seed
+                  (observeRotatedMoment3D lab.labBasis blueMetric observerRotor)
+  App1.pure (mRot, observeStateMoment3D lab.labBasis ea.eaState, ea.eaQuad)
 
 ||| Live 2D deflection spread of an 18-sweep directed pulse with and without a top dipole load.
 export
@@ -67,8 +52,8 @@ export
 runFrameAudit : Has [Console] e => App e (Bool, List String)
 runFrameAudit = do
   (sVac, sDp)      <- app1 runDeflectionSpreads
-  (fRot, fRaw, fQ) <- app1 runFlat3DFrame
-  (hRot, hRaw, hQ) <- app1 runHereditary3DFrame
+  (fRot, fRaw, fQ) <- app1 (runLab3DFrame (flatLab {n = 3}))
+  (hRot, hRaw, hQ) <- app1 (runLab3DFrame (hereditaryLab 3))
   let deflOk = isAffineRatio sVac && isAffineRatio sDp && isValidProportion sDp && not (sVac == sDp)
       nBlue  = rotorNorm blueMetric observerRotor
       frmOk  = (fRaw == hRaw) && (fRot == hRot) && (fQ == hQ) && (fRaw /= BoxLeaf) &&
@@ -89,48 +74,21 @@ runFrameAudit = do
 -- AUDIT 10: EMERGENT DYNAMICAL REGGE CURVATURE FROM BLIND `loadMaxel` PACING
 --------------------------------------------------------------------------------
 
-||| Evolves a 2D seed inside `ClosedBox (AxisBasis (Space 2)) (EvolutionState (Space 2))` and observes Regge curvature via `PureObservation`.
+||| Evolves any seed inside any `BlackBoxLab` and observes Regge curvature via `PureObservation`.
 export
-runFlat2DRegge : DynamicsParams -> Nat -> EvolutionState (Space 2) -> (SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
-runFlat2DRegge params steps seed (cx, cy, r) = App1.do
-  let ax = spaceBasis {n = 2}
-      (v0, v1, v2, v3) = reggeStar2D ax cx cy r
-  u0  <- bootFlatWith ax
-  u1  <- injectFlatState seed u0
-  u2  <- stepFlatStepsWith steps params u1
-  obs <- observeClosedPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
-  let MkPureObs u3 rep _ = obs
-  _   <- closeClosed0D u3
-  App1.pure rep
-
-||| Evolves a 3D seed inside `ClosedBox (AxisBasis (Space 3)) (EvolutionState (Space 3))` and observes Regge curvature via `PureObservation`.
-export
-runFlat3DRegge : DynamicsParams -> Nat -> EvolutionState (Space 3) -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
-runFlat3DRegge params steps seed (cx, cy, cz, r) = App1.do
-  let ax = spaceBasis {n = 3}
-      (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
-  u0  <- bootFlatWith ax
-  u1  <- injectFlatState seed u0
-  u2  <- stepFlatStepsWith steps params u1
-  obs <- observeClosedPure (observeReggeVertexStar ax params v0 v1 v2 v3) u2
-  let MkPureObs u3 rep _ = obs
-  _   <- closeClosed0D u3
-  App1.pure rep
-
-||| Evolves a 3D seed inside `ClosedBox () Configuration` (`PureMultiset`) and observes Regge curvature via `PureObservation`.
-export
-runHereditary3DRegge : DynamicsParams -> Nat -> EvolutionState PureMultiset -> (SignedCoord, SignedCoord, SignedCoord, SignedCoord) -> App1 {u = Any} e ReggeVertexReport
-runHereditary3DRegge params steps seed (cx, cy, cz, r) = App1.do
-  let ax = pureMSetBasis 3
-      (v0, v1, v2, v3) = reggeStar3D ax cx cy cz r
-  u0  <- bootHereditary0D
-  u1  <- injectHereditaryState seed u0
-  u2  <- stepHereditaryStepsWith 3 steps params u1
-  obs <- observeClosedPure
-           (\root => observeReggeVertexStar ax params v0 v1 v2 v3 (unpackRootToEvolutionState root).stateData)
-           u2
-  let MkPureObs u3 rep _ = obs
-  _   <- closeClosed0D u3
+runLabRegge :
+  Ord k =>
+  BlackBoxLab e box k ->
+  StepMode ->
+  Nat ->
+  EvolutionState k ->
+  (AxisBasis k -> (k, k, k, k)) ->
+  App1 {u = Any} e ReggeVertexReport
+runLabRegge lab mode steps seed mkStar = App1.do
+  let params           = canonDynamicsParams mode
+      (v0, v1, v2, v3) = mkStar lab.labBasis
+  (rep, _) <- bootInjectObserveAndClose lab mode steps seed
+                (observeReggeVertexStar lab.labBasis params v0 v1 v2 v3)
   App1.pure rep
 
 ||| Seeds 3 equal dipoles at the rim vertices of `reggeStar3D ax 0 0 0 2` to form a hollow hyperbolic saddle center.
@@ -144,8 +102,8 @@ seedRimSaddle3D ax amp =
 export
 runReggeCurvatureAudit : Has [Console] e => App e (Bool, List String)
 runReggeCurvatureAudit = do
-  let pLin = canonDynamicsParams ModeLinear
-      pSpr = canonDynamicsParams (ModeFactor 1 4)
+  let mLin = ModeLinear
+      mSpr = ModeFactor 1 4
       ax2  = spaceBasis {n = 2}
       ax3  = spaceBasis {n = 3}
       ax3B = pureMSetBasis 3
@@ -154,25 +112,28 @@ runReggeCurvatureAudit = do
       dp3DHigh = seedBoundDipole ax3  [0, 0, 0] [0, 0, 1] 4096
       dp3DHiB  = seedBoundDipole ax3B [0, 0, 0] [0, 0, 1] 4096
       rim3D    = seedRimSaddle3D ax3 1500
-  repVac3D <- app1 (runFlat3DRegge pSpr 4 neutral  (0, 0, 0, 2))
-  repLin3D <- app1 (runFlat3DRegge pLin 4 dp3DHigh (0, 0, 0, 2))
-  rep2D    <- app1 (runFlat2DRegge pSpr 4 dp2D     (0, 0, 1))
-  repLow3D <- app1 (runFlat3DRegge pSpr 4 dp3DLow  (0, 0, 0, 2))
-  repHi3DA <- app1 (runFlat3DRegge pSpr 4 dp3DHigh (0, 0, 0, 2))
-  repHi3DB <- app1 (runHereditary3DRegge pSpr 4 dp3DHiB (0, 0, 0, 2))
-  repFar3D <- app1 (runFlat3DRegge pSpr 4 dp3DHigh (10, 0, 0, 2))
-  repSad3D <- app1 (runFlat3DRegge pSpr 4 rim3D    (0, 0, 0, 2))
+      star2D   = \ax => reggeStar2D ax 0 0 1
+      star3D   = \ax => reggeStar3D ax 0 0 0 2
+      starFar  = \ax => reggeStar3D ax 10 0 0 2
+  repVac3D <- app1 (runLabRegge (flatLab {n = 3})  mSpr 4 neutral  star3D)
+  repLin3D <- app1 (runLabRegge (flatLab {n = 3})  mLin 4 dp3DHigh star3D)
+  rep2D    <- app1 (runLabRegge (flatLab {n = 2})  mSpr 4 dp2D     star2D)
+  repLow3D <- app1 (runLabRegge (flatLab {n = 3})  mSpr 4 dp3DLow  star3D)
+  repHi3DA <- app1 (runLabRegge (flatLab {n = 3})  mSpr 4 dp3DHigh star3D)
+  repHi3DB <- app1 (runLabRegge (hereditaryLab 3)  mSpr 4 dp3DHiB  (\ax => reggeStar3D ax 0 0 0 2))
+  repFar3D <- app1 (runLabRegge (flatLab {n = 3})  mSpr 4 dp3DHigh starFar)
+  repSad3D <- app1 (runLabRegge (flatLab {n = 3})  mSpr 4 rim3D    star3D)
   let flatOk   = isValidReggeVertexReport repVac3D && (repVac3D.rvGramDet == 0) &&
                  isValidReggeVertexReport repLin3D && (repLin3D.rvGramDet == 0) &&
                  isValidReggeVertexReport repFar3D && (repFar3D.rvGramDet == 0)
       pos2DOk  = isValidReggeVertexReport rep2D && (rep2D.rvGramDet > 0) &&
                  propGt rep2D.rvNormalizedDet (MkProportion 0 1)
-      pos3DOk  = isJust (toSubsetBy isValidReggeVertexReport repLow3D) &&
-                 isJust (toSubsetBy isValidReggeVertexReport repHi3DA) &&
+      pos3DOk  = isValidReggeVertexReport repLow3D &&
+                 isValidReggeVertexReport repHi3DA &&
                  (repLow3D.rvGramDet > 0) && (repHi3DA.rvGramDet > 0) &&
                  propGt repHi3DA.rvNormalizedDet repLow3D.rvNormalizedDet
       parityOk = repHi3DA == repHi3DB
-      saddleOk = isJust (toSubsetBy isValidReggeVertexReport repSad3D) &&
+      saddleOk = isValidReggeVertexReport repSad3D &&
                  (repSad3D.rvGramDet < 0) &&
                  propLt repSad3D.rvNormalizedDet (MkProportion 0 1)
       pass     = flatOk && pos2DOk && pos3DOk && parityOk && saddleOk

@@ -26,15 +26,17 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `HorizonSpec` | `FinScLens.Horizons` — `(boundTime : Time, retroDepth, budgetCap : Nat)` | **Yes** | **Recognition:** `isValidHorizonSpec` / `requireValidHorizon` (rejects un-sliced `OpenFuture`/`BilateralTime` and inverted `StaticTime`). **Equality:** `Eq HorizonSpec` & `Show`. |
 | `UniverseErr` | `FinScLens.Horizons` — `InvalidMultisetTextError \| UnbalancedVacuumSplitError \| HorizonFrozenError \| InvalidHorizonSpecError` | **Yes** | Finite 4-constructor tagged sum of boundary exceptions; structural `Eq UniverseErr` & `Show`. |
 | `HorizonObservationReport` | `FinScLens.Horizons` — `(horizonTime, retroDepth, cyclesCompleted, streamWorkUsed, freezeReason)` | **Yes** | Finite product over Sterling fields; componentwise `Eq HorizonObservationReport` & `Show`. |
-| `ExcitationReport` | `FinScLens.Measurements` — `Proportion` centroids (`meanX`, `meanY`) + `BoxInt`/`Nat` totals | **Yes** | **Recognition:** `isValidExcitationReport` (`isAffineRatio` on `meanX`, `meanY` + `isValidQuadBounds`). **Equality:** `Eq ExcitationReport`. |
-| `SelfTrapReport` | `FinScLens.Measurements` — `BoxInt` quadrances + `coreShare : Proportion` | **Yes** | **Recognition:** `isValidSelfTrapReport` (`isUnitShare coreShare` + `isValidQuadBounds`). **Equality:** `Eq SelfTrapReport`. |
-| `TwoBodyReport` | `FinScLens.Measurements` — `Proportion` centroids + `BoxInt` fluxes/quadrances | **Yes** | **Recognition:** `isValidTwoBodyReport` (`isAffineRatio` + `isValidQuadBounds`). **Equality:** `Eq TwoBodyReport`. |
-| `CausalLightConeReport` | `FinScLens.Measurements` — spacelike flag + `Proportion`/`BoxInt` cone readouts | **Yes** | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`. |
-| `AnisotropicStressReport` | `FinScLens.Measurements` — quadrupole `BoxInt`s + `Proportion` probe centroids | **Yes** | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`. |
+| `QuadSummary` | `FinScLens.Measurements` — `(qsInitQ, qsFinalQ, qsMaxQ, qsNetSum : BoxInt)` | **Yes** | **Recognition:** `isValidQuadSummary` (`isValidQuadBounds`). **Equality:** `Eq QuadSummary` & `Show`. |
+| `BandProbe` | `FinScLens.Measurements` — `(probeX, probeY : Proportion, probeSy : BoxInt)` | **Yes** | **Recognition:** `isValidBandProbe` (`isAffineRatio` on `probeX`, `probeY`). **Equality:** `Eq BandProbe` & `Show`. |
+| `ExcitationReport` | `FinScLens.Measurements` — `excProbe : BandProbe`, `excQuad : QuadSummary`, `activeWorkSteps : Nat` | **Yes** | **Recognition:** `isValidExcitationReport` (`isValidBandProbe` + `isValidQuadSummary`). **Equality:** `Eq ExcitationReport`. |
+| `SelfTrapReport` | `FinScLens.Measurements` — `stQuad : QuadSummary`, `coreShare : Proportion`, `workSteps : Nat` | **Yes** | **Recognition:** `isValidSelfTrapReport` (`isUnitShare coreShare` + `isValidQuadSummary`). **Equality:** `Eq SelfTrapReport`. |
+| `TwoBodyReport` | `FinScLens.Measurements` — `tbBot`, `tbTop`, `tbSingleBot : BandProbe`, `tbLinearBotSy`, `tbQuad : QuadSummary` | **Yes** | **Recognition:** `isValidTwoBodyReport` (`isValidBandProbe` + `isValidQuadSummary`). **Equality:** `Eq TwoBodyReport`. |
+| `CausalLightConeReport` | `FinScLens.Measurements` — spacelike flag + `clEarlyVacX`/`clLateVacX` + `clEarlyDp`/`clLateDp : BandProbe` | **Yes** | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`. |
+| `AnisotropicStressReport` | `FinScLens.Measurements` — quadrupole `BoxInt`s + `asProbeHoriz`/`asProbeVert : BandProbe` | **Yes** | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`. |
 | `ReggeVertexReport` | `FinScLens.Measurements` — 3 face quadreas `A_i`, 3 apex spreads, `rvGramDet`, scale-free `rvNormalizedDet` | **Yes** | **Recognition:** `isValidReggeVertexReport` (`A_i > 0` non-degenerate faces + affine `Proportion`s). **Equality:** `Eq ReggeVertexReport` & `Show`. |
 | `StepTel` | `FinScLens.Lab` — `(stQuad : BoxInt, stWork : Nat, stBalOk : Bool)` | **Yes** | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** `Eq StepTel` & `Show`. |
 | `EndAudit k` | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)` | **Yes** | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`. |
-| `BlackBoxLab e box k` | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labQuadrance, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`. |
+| `BlackBoxLab e box k` | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labObserve, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`. |
 
 ## Compile-Time `QTT 0` Sterling Verification
 
@@ -49,16 +51,20 @@ public export
        errNet = UnbalancedVacuumSplitError 3
        pOk    = MkProportion 1 2
        pBad   = MkProportion 1 0
-       erOk   = MkExcitationReport pOk pOk 0 10 10 10 0 1
-       erBad  = MkExcitationReport pBad pOk 0 10 10 10 0 1
-       stOk   = MkSelfTrapReport 10 10 10 pOk 0 1
-       stBad  = MkSelfTrapReport 10 10 10 pBad 0 1
-       tbOk   = MkTwoBodyReport pOk pOk pOk 0 0 0 0 10 10 10 0
-       tbBad  = MkTwoBodyReport pOk pBad pOk 0 0 0 0 10 10 10 0
-       lcOk   = MkCausalLightConeReport True pOk pOk 0 pOk pOk pOk 0
-       lcBad  = MkCausalLightConeReport True pOk pOk 0 pOk pOk pBad 0
-       asOk   = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pOk 0 True 0
-       asBad  = MkAnisotropicStressReport 0 0 pOk pOk 0 pOk pBad 0 True 0
+       qOk    = MkQuadSummary 10 10 10 0
+       qBad   = MkQuadSummary 20 10 10 0
+       prOk   = MkBandProbe pOk pOk 0
+       prBad  = MkBandProbe pBad pOk 0
+       erOk   = MkExcitationReport prOk qOk 1
+       erBad  = MkExcitationReport prBad qOk 1
+       stOk   = MkSelfTrapReport qOk pOk 1
+       stBad  = MkSelfTrapReport qOk pBad 1
+       tbOk   = MkTwoBodyReport prOk prOk prOk 0 qOk
+       tbBad  = MkTwoBodyReport prOk prBad prOk 0 qOk
+       lcOk   = MkCausalLightConeReport True pOk prOk pOk prOk
+       lcBad  = MkCausalLightConeReport True pOk prOk pOk prBad
+       asOk   = MkAnisotropicStressReport 0 0 prOk prOk True 0
+       asBad  = MkAnisotropicStressReport 0 0 prOk prBad True 0
        rvOk   = MkReggeVertexReport 4 4 4 (MkProportion 3 4) (MkProportion 3 4) (MkProportion 3 4) 0 (MkProportion 0 1)
        rvBad  = MkReggeVertexReport 0 4 4 (MkProportion 3 4) (MkProportion 3 4) (MkProportion 3 4) 0 (MkProportion 0 1)
        tel    = MkStepTel 400 4 True
@@ -68,6 +74,8 @@ public export
       not (clsVac == clsFrz) &&
       (errBad == errBad) &&
       not (errBad == errNet) &&
+      (qOk == qOk) && isValidQuadSummary qOk && not (isValidQuadSummary qBad) &&
+      (prOk == prOk) && isValidBandProbe prOk && not (isValidBandProbe prBad) &&
       isValidExcitationReport erOk && not (isValidExcitationReport erBad) && (erOk == erOk) &&
       isValidSelfTrapReport stOk && not (isValidSelfTrapReport stBad) && (stOk == stOk) &&
       isValidTwoBodyReport tbOk && not (isValidTwoBodyReport tbBad) && (tbOk == tbOk) &&
@@ -82,7 +90,7 @@ public export
       isValidReggeVertexReport rvOk &&
       not (isValidReggeVertexReport rvBad) &&
       (rvOk == rvOk) &&
-      not (isValidSelfTrapReport (MkSelfTrapReport 10 10 10 (MkProportion 3 2) 0 1)) &&
-      not (isValidExcitationReport (MkExcitationReport pOk pOk 0 20 10 10 0 1))) = True
+      not (isValidSelfTrapReport (MkSelfTrapReport qOk (MkProportion 3 2) 1)) &&
+      not (isValidExcitationReport (MkExcitationReport prOk qBad 1))) = True
 prfLensSterlingSuite = Refl
 ```
