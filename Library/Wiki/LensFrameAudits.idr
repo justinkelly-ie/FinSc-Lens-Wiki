@@ -82,13 +82,13 @@ runLabRegge :
   StepMode ->
   Nat ->
   EvolutionState k ->
-  (AxisBasis k -> (k, k, k, k)) ->
+  (AxisBasis k -> (k, List k)) ->
   App1 {u = Any} e ReggeVertexReport
 runLabRegge lab mode steps seed mkStar = App1.do
-  let params           = canonDynamicsParams mode
-      (v0, v1, v2, v3) = mkStar lab.labBasis
+  let params     = canonDynamicsParams mode
+      (v0, ring) = mkStar lab.labBasis
   (rep, _) <- bootInjectObserveAndClose lab mode steps seed
-                (observeReggeVertexStar lab.labBasis params v0 v1 v2 v3)
+                (observeReggeVertexStar lab.labBasis params v0 ring)
   App1.pure rep
 
 ||| Seeds 3 equal dipoles at the rim vertices of `reggeStar3D ax 0 0 0 2` to form a hollow hyperbolic saddle center.

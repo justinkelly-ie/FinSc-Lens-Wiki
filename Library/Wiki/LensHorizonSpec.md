@@ -54,10 +54,12 @@ checkLensHorizonAndReadoutSuite =
       nB   = 4 + metricQuadrance blueMetric rotV
       ea2  = MkEndAudit dp2 400 True True True 0
       pSpr = canonDynamicsParams (ModeFactor 1 4)
-      (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
-      rvVac = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 neutral
-      uLoad = diagEmbedNested (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf [v0, v1, v2, v3])
-      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (mkEvolutionState BoxLeaf uLoad BoxLeaf)
+      (v0, ring) = reggeStar3D ax3 0 0 0 1
+      rvVac = observeReggeVertexStar ax3 pSpr v0 ring neutral
+      uLoad = diagEmbedNested (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf (v0 :: ring))
+      rvUni = observeReggeVertexStar ax3 pSpr v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
+      rv4   = observeReggeVertexStar ax2 pSpr (mkCoord ax2 [0, 0])
+                (map (mkCoord ax2) [[1, 0], [0, 1], [-1, 0], [0, -1]]) neutral
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
@@ -73,5 +75,8 @@ checkLensHorizonAndReadoutSuite =
      (rvVac.rvGramDet == 0) &&
      (rvVac.rvNormalizedDet == MkProportion 0 1) &&
      isValidReggeVertexReport rvUni &&
-     (rvUni.rvGramDet == 0)
+     (rvUni.rvGramDet == 0) &&
+     isValidReggeVertexReport rv4 &&
+     (length rv4.rvFaceQuadreas == 4) &&
+     (rv4.rvGramDet == 0)
 ```

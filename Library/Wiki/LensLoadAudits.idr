@@ -18,7 +18,7 @@ import FinScLens
 
 public export
 staticQuad : EndAudit k -> QuadSummary
-staticQuad ea = MkQuadSummary ea.eaQuad ea.eaQuad ea.eaQuad ea.eaNetSum
+staticQuad ea = mkQuadSummary ea.eaQuad ea.eaQuad ea.eaQuad ea.eaNetSum
 
 export
 runLabSelfTrap :
@@ -139,7 +139,7 @@ runLabAnisotropicStress lab mode = App1.do
       symOk  = eaQH.eaSymOk && eaQV.eaSymOk && eaBgH.eaSymOk && eaBgV.eaSymOk &&
                antiPH && symPH && antiPV && symPV
       balOk  = eaQH.eaBalOk && eaQV.eaBalOk && eaBgH.eaBalOk && eaBgV.eaBalOk && balPH && balPV
-      netTot = eaQH.eaNetSum + eaQV.eaNetSum + eaBgH.eaNetSum + eaBgV.eaNetSum + mH.excQuad.qsNetSum + mV.excQuad.qsNetSum
+      netTot = eaQH.eaNetSum + eaQV.eaNetSum + eaBgH.eaNetSum + eaBgV.eaNetSum + qsNetSum mH.excQuad + qsNetSum mV.excQuad
   App1.pure (MkAnisotropicStressReport
                qH qV
                mH.excProbe
@@ -213,10 +213,10 @@ runLabCoreSuite lab mode = App1.do
   (coneRep, balLC, symLC) <- runLabLightCone lab mode vRep tRep
   (asRep, balAS)          <- runLabAnisotropicStress lab mode
   let tbRep = MkTwoBodyReport b2Bot.excProbe b2Top.excProbe b1Bot.excProbe blBot.excProbe.probeSy
-                              (MkQuadSummary b2Bot.excQuad.qsInitQ b2Bot.excQuad.qsFinalQ b2Bot.excQuad.qsMaxQ net2B)
-  let totalAbsNet = sum $ map abs [ vRep.excQuad.qsNetSum, tRep.excQuad.qsNetSum, bRep.excQuad.qsNetSum
+                              (mkQuadSummary (qsInitQ b2Bot.excQuad) (qsFinalQ b2Bot.excQuad) (qsMaxQ b2Bot.excQuad) net2B)
+  let totalAbsNet = sum $ map abs [ qsNetSum vRep.excQuad, qsNetSum tRep.excQuad, qsNetSum bRep.excQuad
                                   , net2B, net1B, net2L
-                                  , linRep.stQuad.qsNetSum, trapRep.stQuad.qsNetSum, asRep.asNetSum ]
+                                  , qsNetSum linRep.stQuad, qsNetSum trapRep.stQuad, asRep.asNetSum ]
   let antiAll     = all id [antiLin, antiTrap, antiV, antiT, antiB, anti2B, anti1B, anti2L]
   let symAll      = all id [symLin, symTrap, symV, symT, symB, sym2B, sym2L, sym1B, symLC, asRep.asSymLoadOk]
   let balAll      = all id [balLin, balTrap, balV, balT, balB, bal2B, bal1B, bal2L, balLC, balAS, eaBgTop.eaBalOk, eaBgBot.eaBalOk]
@@ -228,8 +228,8 @@ selfTrapCriteriaOk : SelfTrapReport -> SelfTrapReport -> Bool
 selfTrapCriteriaOk linRep trapRep =
   isConservedMonoQuad linRep.stQuad &&
   isConservedMonoQuad trapRep.stQuad &&
-  (linRep.stQuad.qsFinalQ * 100 >= linRep.stQuad.qsInitQ * 95) &&
-  (trapRep.stQuad.qsFinalQ * 100 >= trapRep.stQuad.qsInitQ * 95) &&
+  (qsFinalQ linRep.stQuad * 100 >= qsInitQ linRep.stQuad * 95) &&
+  (qsFinalQ trapRep.stQuad * 100 >= qsInitQ trapRep.stQuad * 95) &&
   propGe trapRep.coreShare (MkProportion 85 100) &&
   propGt trapRep.coreShare (addProportion linRep.coreShare (MkProportion 1 4))
 
@@ -243,7 +243,7 @@ twoBodyCriteriaOk tb =
   (tb.tbTop.probeSy == negate tb.tbBot.probeSy) &&
   (tb.tbSingleBot.probeSy < 0) &&
   (tb.tbLinearBotSy < 0) &&
-  (tb.tbQuad.qsFinalQ * 100 >= tb.tbQuad.qsInitQ * 95)
+  (qsFinalQ tb.tbQuad * 100 >= qsInitQ tb.tbQuad * 95)
 
 public export
 lightConeCriteriaOk : CausalLightConeReport -> Bool
@@ -273,8 +273,8 @@ deflection4BCriteriaOk m =
   in isConservedMonoQuad m.lcVac.excQuad &&
      isConservedMonoQuad m.lcTop.excQuad &&
      isConservedMonoQuad m.lcBot.excQuad &&
-     (m.lcVac.excQuad.qsFinalQ * 100 >= m.lcVac.excQuad.qsInitQ * 92) &&
-     (m.lcTop.excQuad.qsFinalQ * 100 >= m.lcTop.excQuad.qsInitQ * 97) &&
+     (qsFinalQ m.lcVac.excQuad * 100 >= qsInitQ m.lcVac.excQuad * 92) &&
+     (qsFinalQ m.lcTop.excQuad * 100 >= qsInitQ m.lcTop.excQuad * 97) &&
      (m.lcVac.excProbe.probeY == MkProportion 1 2) &&
      (m.lcVac.excProbe.probeSy == 0) &&
      propLt (addProportion m.lcTop.excProbe.probeX (MkProportion 1 20)) m.lcVac.excProbe.probeX &&
@@ -284,7 +284,7 @@ deflection4BCriteriaOk m =
      propLt m.lcBot.excProbe.probeY (MkProportion 1 2) &&
      (m.lcBot.excProbe.probeSy == negate m.lcTop.excProbe.probeSy) &&
      (symSum == MkProportion 1 1) &&
-     (m.lcBot.excQuad.qsFinalQ == m.lcTop.excQuad.qsFinalQ)
+     (qsFinalQ m.lcBot.excQuad == qsFinalQ m.lcTop.excQuad)
 
 public export
 loadCoreCriteriaOk : LoadCoreMetrics -> Bool
@@ -342,7 +342,7 @@ mkParityReport :
   (ExcitationReport, Bool, Bool, Bool) ->
   ModeParityReport
 mkParityReport bgA (wA, balA, antiA, symA) bgB (wB, balB, antiB, symB) =
-  let parOk = sameExcitationTrajectory wA wB && (wA.excQuad.qsNetSum == 0) && (wB.excQuad.qsNetSum == 0)
+  let parOk = sameExcitationTrajectory wA wB && (qsNetSum wA.excQuad == 0) && (qsNetSum wB.excQuad == 0)
       flgOk = antiA && symA && balA && endAuditFlagsOk bgA &&
               antiB && symB && balB && endAuditFlagsOk bgB
   in MkModeParityReport parOk flgOk wA.activeWorkSteps wB.activeWorkSteps
