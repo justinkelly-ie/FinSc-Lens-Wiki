@@ -134,8 +134,8 @@ runLabAnisotropicStress lab mode = App1.do
   eaBgV <- bootInjectAndRun lab mode 18 (stressSourceState ax False)
   (mH, balPH, antiPH, symPH) <- runLabExcitation lab mode 18 (stressSourceState ax True)  eaBgH.eaState
   (mV, balPV, antiPV, symPV) <- runLabExcitation lab mode 18 (stressSourceState ax False) eaBgV.eaState
-  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQH.eaState.loadMaxel
-      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQV.eaState.loadMaxel
+  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQH.eaState.loadBox
+      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQV.eaState.loadBox
       symOk  = eaQH.eaSymOk && eaQV.eaSymOk && eaBgH.eaSymOk && eaBgV.eaSymOk &&
                antiPH && symPH && antiPV && symPV
       balOk  = eaQH.eaBalOk && eaQV.eaBalOk && eaBgH.eaBalOk && eaBgV.eaBalOk && balPH && balPV
@@ -391,7 +391,7 @@ mkAudit4and5Lines cA par okA pass =
   , "    - Equal-Pulse Pair   (A) -> " ++ show cA.lcTwoBody
   , "  * 4E Causal Light-Cone Proof (Spacelike Exact t=2 -> Deflection t=18):"
   , "    - Light Cone Check   (A) -> " ++ show cA.lcLightCone
-  , "  * 4F Symmetric LoadMaxel Anisotropic Stress & Quadrupole Polarization:"
+  , "  * 4F Symmetric LoadBox Anisotropic Stress & Quadrupole Polarization:"
   , "    - Anisotropic Stress (A) -> " ++ show cA.lcAniso
   , "  * Criteria Check (Canonical ModeSpread 4A/4B/4D/4E/4F): okA=" ++ show okA
   , "----------------------------------------------------------------"

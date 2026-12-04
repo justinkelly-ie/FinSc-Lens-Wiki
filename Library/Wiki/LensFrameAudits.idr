@@ -71,7 +71,7 @@ runFrameAudit = do
   pure (pass, lines)
 
 --------------------------------------------------------------------------------
--- AUDIT 10: EMERGENT DYNAMICAL REGGE CURVATURE FROM BLIND `loadMaxel` PACING
+-- AUDIT 10: EMERGENT DYNAMICAL REGGE CURVATURE FROM BLIND `loadBox` PACING
 --------------------------------------------------------------------------------
 
 ||| Evolves any seed inside any `BlackBoxLab` and observes Regge curvature via `PureObservation`.
@@ -139,7 +139,7 @@ runReggeCurvatureAudit = do
       pass     = flatOk && pos2DOk && pos3DOk && parityOk && saddleOk
       lines    =
         [ "----------------------------------------------------------------"
-        , "[Audit 10] Emergent Dynamical Regge Curvature from Blind `loadMaxel` Pacing"
+        , "[Audit 10] Emergent Dynamical Regge Curvature from Blind `loadBox` Pacing"
         , "  * Flatness (vacuum / ModeLinear / outside c=1 cone): ok=" ++ show flatOk ++
           " (vac=" ++ show repVac3D.rvGramDet ++ ", lin=" ++ show repLin3D.rvGramDet ++ ", far=" ++ show repFar3D.rvGramDet ++ ")"
         , "  * 2D Dipole Gravity Well (amp=4096, r=1): ok=" ++ show pos2DOk ++

@@ -71,7 +71,7 @@ runFlatHorizonProbe spec = do
     u1  <- splitFlatFromVacuum p50 p30 (MkBoxInt 14) u0
     obs <- observeClosedPure
              (\st =>
-                let baseWork     = weightMagnitude (lookupMaxel p50 p50 st.polarityMaxel)
+                let baseWork     = weightMagnitude (lookupNestedBox p50 p50 st.polarityBox)
                     workPerCycle = if baseWork == 0 then 0 else baseWork + 2 * validSpec.retroDepth
                 in observeHorizonFreeze validSpec workPerCycle)
              u1

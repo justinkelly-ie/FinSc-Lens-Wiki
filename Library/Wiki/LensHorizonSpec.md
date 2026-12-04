@@ -16,9 +16,9 @@ import FinScLens.Measurements
 
 ---
 
-## 1. `Observer = Time` Freeze-Out & `gohPsiMaxelUpTo` Factor Streams
+## 1. `Observer = Time` Freeze-Out & `gohPsiBoxUpTo` Factor Streams
 
-`observeHorizonFreeze` runs a constant-work observer stream under both `GohBound` and `spec.budgetCap` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` streams the irreducible Cigler–Herbig cyclotomic factors `Psi_d(x)` from `gohPsiMaxelUpTo n`, multiplying only divisor yields via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
+`observeHorizonFreeze` runs a constant-work observer stream under both `GohBound` and `spec.budgetCap` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` streams the irreducible Cigler–Herbig cyclotomic factors `Psi_d(x)` from `gohPsiBoxUpTo n`, multiplying only divisor yields via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
 
 ```idris
 public export
@@ -36,7 +36,7 @@ prfLensHorizonQuick = Refl
 
 ## 2. Goh Spread Factor Stream, Exact `Proportion` Readouts & 3D Frame Observation
 
-Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionMaxel3 blueMetric 2 (vec3Box 1 (-1) 2)` externally to `EvolutionState k`:
+Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionBox3 blueMetric 2 (vec3Box 1 (-1) 2)` externally to `EvolutionState k`:
 
 ```idris
 public export
@@ -56,8 +56,8 @@ checkLensHorizonAndReadoutSuite =
       pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 neutral
-      uLoad = diagEmbedMaxel (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf [v0, v1, v2, v3])
-      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (MkEvolutionState emptyMaxel uLoad emptyMaxel)
+      uLoad = diagEmbedNested (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf [v0, v1, v2, v3])
+      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (MkEvolutionState BoxLeaf uLoad BoxLeaf)
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
