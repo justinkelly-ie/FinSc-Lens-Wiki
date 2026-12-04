@@ -84,7 +84,7 @@ runEmergent3DLoad : App1 {u = Any} e Emergent3DReport
 runEmergent3DLoad = App1.do
   let exc3DB  = seedDirectedPulse (pureMSetBasis 3) [0, 0, 0] (FS (FS FZ)) 512
       dpTopZB = seedBoundDipole   (pureMSetBasis 3) [1, 0, 3] [1, 0, 4] 8192
-      combP   = (dpTopZB <+> exc3DB).polarityBox
+      combP   = polarityBox (dpTopZB <+> exc3DB)
       axCnt   = treeSizeNonZero (activeAxisAtomsOf (pureMSetBasis 2) combP)
       unCnt   = treeSizeNonZero (activeUnitAxesOf  (pureMSetBasis 2) combP)
   (vZA, tZA, bZA, okA) <- runLab3DZBand (flatLab {n = 3})
@@ -129,7 +129,7 @@ export
 collectPacedWork : (Nat, Nat) -> Nat -> EvolutionState (Space 2) -> PacedWorkStats
 collectPacedWork (oP, iT) steps st0 =
   let (relic, skips) = freezeDynamics (spaceBasis {n = 2}) (canonDynamicsParams (ModeFactor oP iT)) 1000000 steps st0
-  in MkPacedWorkStats relic.yieldsConsumed skips (nestedNodeCount relic.relicState.throttleBox)
+  in MkPacedWorkStats relic.yieldsConsumed skips (nestedNodeCount (throttleBox relic.relicState))
 
 public export
 pacedSkipShare : Nat -> Nat -> Proportion
@@ -239,7 +239,7 @@ public export
 auditActiveUniversePair : (Bool, BoxInt, BoxInt, BoxInt, BoxInt)
 auditActiveUniversePair =
   let ax2        = spaceBasis {n = 2}
-      seam       = (seedEdgeFlux ax2 [0, 0] [1, 0] 1 <+> seedEdgeFlux ax2 [0, 1] [1, 1] 1).polarityBox
+      seam       = polarityBox (seedEdgeFlux ax2 [0, 0] [1, 0] 1 <+> seedEdgeFlux ax2 [0, 1] [1, 1] 1)
       uA0        = seedEdgeFlux ax2 [0, 0] [1, 0] 200 <+> seedEdgeFlux ax2 [0, 1] [1, 1] 120
       qA0        = stateQuadrance uA0
       qBud       = MkGohBound {capacity = 0} 10000
@@ -385,8 +385,8 @@ buildAudit7Report =
       seedD6 = seedBoundDipole ax2 [0, -3] [0, 3] 1400
       (r1, sk1) = freezeDynamics ax2 pSpr 100000 12 seedD1
       (r6, sk6) = freezeDynamics ax2 pSpr 100000 12 seedD6
-      thr1   = nestedNodeCount r1.relicState.throttleBox
-      thr6   = nestedNodeCount r6.relicState.throttleBox
+      thr1   = nestedNodeCount (throttleBox r1.relicState)
+      thr6   = nestedNodeCount (throttleBox r6.relicState)
       (par1Ok, sk1A4, sk1B4) = check4SweepSkipParity seedD1 (seedBoundDipole (pureMSetBasis 2) [0, 0] [0, 1] 1400)
       (par6Ok, _,     sk6B4) = check4SweepSkipParity seedD6 (seedBoundDipole (pureMSetBasis 2) [0, -3] [0, 3] 1400)
       stringBreakOk =
@@ -475,7 +475,7 @@ buildAudit8Report =
       loop1000 = seedFluxPlaquette ax2 0 0 1000
       (rEdge, skEdge) = freezeDynamics ax2 pSpr 100000 12 edge2000
       (rLoop, skLoop) = freezeDynamics ax2 pSpr 100000 12 loop1000
-      thrLoop = nestedNodeCount rLoop.relicState.throttleBox
+      thrLoop = nestedNodeCount (throttleBox rLoop.relicState)
       topoQuadOk =
         (stateQuadrance edge2000 == 4000000) && (stateQuadrance loop1000 == 4000000) &&
         (skEdge > 0) && (skLoop == 0) && (thrLoop == 0) &&
@@ -492,15 +492,15 @@ buildAudit8Report =
       (rAnn, skAnn)   = freezeDynamics ax2 pSpr 100000 12 vAnn
       (rSame, skSame) = freezeDynamics ax2 pSpr 100000 12 vSame
       (rOpp, skOpp)   = freezeDynamics ax2 pSpr 100000 12 vOpp
-      thrOpp  = nestedNodeCount rOpp.relicState.throttleBox
+      thrOpp  = nestedNodeCount (throttleBox rOpp.relicState)
       vLB = seedFluxPlaquette (pureMSetBasis 2) 0 0 1050
       vRB = seedFluxPlaquette (pureMSetBasis 2) 1 0 1050
       (parSameOk, _, skSameB4) = check4SweepSkipParity vSame (vLB <+> vRB)
       (parOppOk,  _, skOppB4)  = check4SweepSkipParity vOpp  (vLB <+> negM vRB)
       plaqCollisionOk =
         (rAnn.freezeReason == NaturalCompletion) && (rAnn.stepsConsumed == 0) && (skAnn == 0) && (stateQuadrance rAnn.relicState == 0) &&
-        (nestedNodeCount vSame.polarityBox == 12) && (stateQuadrance vSame == 6615000) &&
-        (nestedNodeCount vOpp.polarityBox == 14) && (stateQuadrance vOpp == 11025000) &&
+        (nestedNodeCount (polarityBox vSame) == 12) && (stateQuadrance vSame == 6615000) &&
+        (nestedNodeCount (polarityBox vOpp) == 14) && (stateQuadrance vOpp == 11025000) &&
         (skOpp >= 3 * skSame) && (thrOpp > 0) &&
         parSameOk && parOppOk && (skOppB4 > skSameB4)
 
@@ -545,8 +545,8 @@ buildAudit8Report =
           " vs loopSkips=" ++ show skLoop ++ ", loopYields=" ++ show rLoop.yieldsConsumed ++ ")"
         , "  * 8-A-3 Vortex Plaquette Collisions (amp=1050): ok=" ++ show plaqCollisionOk ++
           " (d0Q=" ++ show (stateQuadrance rAnn.relicState) ++
-          ", same[edges=" ++ show (nestedNodeCount vSame.polarityBox) ++ ",skips=" ++ show skSame ++ ",pB4=" ++ show skSameB4 ++ "]" ++
-          ", opp[edges=" ++ show (nestedNodeCount vOpp.polarityBox) ++ ",skips=" ++ show skOpp ++ ",thr=" ++ show thrOpp ++ ",pB4=" ++ show skOppB4 ++ "])"
+          ", same[edges=" ++ show (nestedNodeCount (polarityBox vSame)) ++ ",skips=" ++ show skSame ++ ",pB4=" ++ show skSameB4 ++ "]" ++
+          ", opp[edges=" ++ show (nestedNodeCount (polarityBox vOpp)) ++ ",skips=" ++ show skOpp ++ ",thr=" ++ show thrOpp ++ ",pB4=" ++ show skOppB4 ++ "])"
         , "  * 8-B Falsification of Pasted Chat Claims (each claim MUST evaluate False): ok=" ++ show falsifyOk
         , "    - Claim \"GohBound=0 vanishes space to []\" -> " ++ show chatClaimZeroBoundVanishesSpace ++
           " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.relicState) ++

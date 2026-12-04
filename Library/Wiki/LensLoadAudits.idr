@@ -134,8 +134,8 @@ runLabAnisotropicStress lab mode = App1.do
   eaBgV <- bootInjectAndRun lab mode 18 (stressSourceState ax False)
   (mH, balPH, antiPH, symPH) <- runLabExcitation lab mode 18 (stressSourceState ax True)  eaBgH.eaState
   (mV, balPV, antiPV, symPV) <- runLabExcitation lab mode 18 (stressSourceState ax False) eaBgV.eaState
-  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQH.eaState.loadBox
-      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) eaQV.eaState.loadBox
+  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox eaQH.eaState)
+      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox eaQV.eaState)
       symOk  = eaQH.eaSymOk && eaQV.eaSymOk && eaBgH.eaSymOk && eaBgV.eaSymOk &&
                antiPH && symPH && antiPV && symPV
       balOk  = eaQH.eaBalOk && eaQV.eaBalOk && eaBgH.eaBalOk && eaBgV.eaBalOk && balPH && balPV

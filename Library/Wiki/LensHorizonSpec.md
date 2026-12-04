@@ -36,7 +36,7 @@ prfLensHorizonQuick = Refl
 
 ## 2. Goh Spread Factor Stream, Exact `Proportion` Readouts & 3D Frame Observation
 
-Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionBox3 blueMetric 2 (vec3Box 1 (-1) 2)` externally to `EvolutionState k`:
+Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionBox blueMetric 2 (fromSeqBox [1, (-1), 2])` externally to `EvolutionState k`:
 
 ```idris
 public export
@@ -48,7 +48,7 @@ checkLensHorizonAndReadoutSuite =
       shr  = fieldCoreQuadranceShare ax2 [-1, -1] [1, 2] dp2
       ax3  = spaceBasis {n = 3}
       dp3  = seedBoundDipole ax3 [1, 0, 0] [0, 0, 1] 2
-      rotV = vec3Box 1 (-1) 2
+      rotV = fromSeqBox [1, (-1), 2]
       raw3 = observeStateMoment3D ax3 dp3
       rot3 = observeRotatedMoment3D ax3 blueMetric 2 rotV dp3
       nB   = 4 + metricQuadrance blueMetric rotV
@@ -57,7 +57,7 @@ checkLensHorizonAndReadoutSuite =
       (v0, v1, v2, v3) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 neutral
       uLoad = diagEmbedNested (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf [v0, v1, v2, v3])
-      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (MkEvolutionState BoxLeaf uLoad BoxLeaf)
+      rvUni = observeReggeVertexStar ax3 pSpr v0 v1 v2 v3 (mkEvolutionState BoxLeaf uLoad BoxLeaf)
   in (r6 == spreadZHMSet 6) &&
      (y6 == 4) &&
      (s6 == 6) &&

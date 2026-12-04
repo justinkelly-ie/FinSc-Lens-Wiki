@@ -20,7 +20,7 @@ import FinScLens
 ||| Canonical external observer frame `(2, (1, -1, 2))` (`N_blue = 4 + 1 + 1 + 4 = 10`).
 public export
 observerVec : Box BoxInt (Fin 3)
-observerVec = vec3Box 1 (-1) 2
+observerVec = fromSeqBox [1, (-1), 2]
 
 ||| Evolves a 3D dipole in any `BlackBoxLab` and observes its rotated moment through `PureObservation`.
 export
