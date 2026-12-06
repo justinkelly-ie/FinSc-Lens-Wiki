@@ -16,9 +16,9 @@ import FinScLens.Measurements
 
 ---
 
-## 1. `Observer = Time` Freeze-Out & `gohPsiBoxUpTo` Factor Streams
+## 1. `Observer = Time` Freeze-Out & `streamGohDivisorFactors` Streams
 
-`observeHorizonFreeze` runs a constant-work observer stream under both `GohBound` and `spec.budgetCap` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` streams the irreducible Cigler–Herbig cyclotomic factors `Psi_d(x)` from `gohPsiBoxUpTo n`, multiplying only divisor yields via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
+`observeHorizonFreeze` runs a constant-work observer stream under both `GohBound` and `spec.budgetCap` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` consumes `streamGohDivisorFactors n`, multiplying only irreducible Cigler–Herbig cyclotomic divisor yields `Psi_d(x)` via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
 
 ```idris
 public export

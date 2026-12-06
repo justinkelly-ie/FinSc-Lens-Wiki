@@ -201,7 +201,7 @@ runRelicCycle qAmp eSrc =
       uOut   = fst rCyc.relicState
       remSrc = snd rCyc.relicState
       qOut   = stateQuadrance uOut
-      nextR  = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot BoxLeaf uOut))
+      nextR  = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot emptyHMSet uOut))
       ok     = (bnd > 0) && (sBud > 0) && (rCyc.stepsConsumed > 0) &&
                (qOut > 0) && (fastPeelWorkHMSet remSrc < fastPeelWorkHMSet eSrc) &&
                (stateNetSum uOut == 0) &&
@@ -223,7 +223,7 @@ public export
 seedToFirstRelic : EvolutionState PureMultiset -> TopologicalRelic
 seedToFirstRelic seedPure =
   let (rCyc1, _) = freezeDynamics (pureMSetBasis 2) (canonDynamicsParams (ModeFactor 1 4)) 600 5 seedPure
-  in castSupportHMSet (packEvolutionStateToRoot BoxLeaf rCyc1.relicState)
+  in castSupportHMSet (packEvolutionStateToRoot emptyHMSet rCyc1.relicState)
 
 public export
 auditRelicBoundChain : (Bool, Bool, Bool, Bool, List (Nat, Nat, BoxInt), List (Nat, Nat, BoxInt))
@@ -263,10 +263,10 @@ auditActiveUniversePair =
 public export
 auditGohSpreadPolyHMSet : (Bool, List String)
 auditGohSpreadPolyHMSet =
-  let psiTbl  = gohPsiBoxUpTo 12
-      psi     = \d => lookupGohPsi d psiTbl
-      psiProd = \n => foldl (*) (the PureMultiset 1) (map (\d => if dividesNatPos d n then psi d else 1) (the (List Nat) [1..n]))
-      factOk  = all (\n => spreadZHMSet n == psiProd n) (the (List Nat) [1..12])
+  let psi     = gohPsiFactor
+      factOk  = all (\n => spreadZHMSet n == productHMSet (gohDivisorFactorsHMSet n)) (the (List Nat) [1..12]) &&
+                (gohDivisorFactorsHMSet 6 .*. gohDivisorFactorsHMSet 10 == gohDivisorFactorsHMSet 2) &&
+                (productHMSet (gohDivisorFactorsHMSet 6 - gohDivisorFactorsHMSet 2) == divExactPolyHMSet (spreadZHMSet 6) (spreadZHMSet 2))
       rootOk  = all id
         [ evalPolyHMSetAt (psi 2)  (the BoxInt 2) == 2,   evalPolyHMSetAt (psi 3)  (the BoxInt 3) == 0
         , evalPolyHMSetAt (psi 4)  (the BoxInt 2) == 0,   evalPolyHMSetAt (psi 6)  (the BoxInt 1) == 0
@@ -460,7 +460,7 @@ buildAudit8Report =
       (rSkB, skSkB) = freezeDynamics ax2 pSpr 100000 12 skewBath
       (parSkOk, _, skSkB4) = check4SweepSkipParity skewBath (seedBoundDipole (pureMSetBasis 2) [7, 0] [7, 1] 2048)
       (rSkB4, _)           = freezeDynamics (pureMSetBasis 2) pSpr 100000 4 (seedBoundDipole (pureMSetBasis 2) [7, 0] [7, 1] 2048)
-      relicSk              = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot BoxLeaf rSkB4.relicState))
+      relicSk              = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot emptyHMSet rSkB4.relicState))
       cpBathOk =
         (classifyFlatClose symBath == CleanVacuumCollapse) &&
         (rSymB.freezeReason == NaturalCompletion) && (rSymB.stepsConsumed == 0) &&
@@ -512,8 +512,8 @@ buildAudit8Report =
         (classifyFlatClose rZero.relicState == CleanVacuumCollapse) ||
         (classifyFlatClose rExh.relicState == CleanVacuumCollapse)
 
-      rootDp@(MkHMSet bDp) = packEvolutionStateToRoot BoxLeaf (seedBoundDipole (pureMSetBasis 2) [0, 0] [0, 1] 1400)
-      rawMinusNormalGap   = minus (boxNodeCount bDp) (treeSizeNonZero bDp)
+      rootDp = packEvolutionStateToRoot emptyHMSet (seedBoundDipole (pureMSetBasis 2) [0, 0] [0, 1] 1400)
+      rawMinusNormalGap   = minus (hmNodeCount rootDp) (hmNonZeroCount rootDp)
       (MkAnyGohBound _ unsplitBound, _) = selfBoundOfHMSet (scalarKeyHMSet 1)
       chatClaimRawNormalGapNonZero =
         (rawMinusNormalGap > 0) ||
@@ -552,7 +552,7 @@ buildAudit8Report =
           " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.relicState) ++
           ", Q_exh=" ++ show (stateQuadrance rExh.relicState) ++ ", close=" ++ show (classifyFlatClose rExh.relicState) ++ ")"
         , "    - Claim \"GohBound is raw-vs-normal gap; gap=0 => []\" -> " ++ show chatClaimRawNormalGapNonZero ++
-          " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (boxNodeCount bDp) ++
+          " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (hmNodeCount rootDp) ++
           " nodes /= [], unsplit scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"
         , "    - Claim \"FinSc-Space dynamics reconciles separated pairs to []\" -> " ++ show chatClaimDipoleSettlesToVacuum ++
           " (counterexample: 20-sweep reason=" ++ show r20.freezeReason ++ ", Q20=" ++ show (stateQuadrance r20.relicState) ++

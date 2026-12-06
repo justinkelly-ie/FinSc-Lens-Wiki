@@ -413,7 +413,7 @@ public export
 buildAudit4and5Report : LoadCoreMetrics -> List (String, ModeParityReport) -> (Bool, List String)
 buildAudit4and5Report cA par =
   let okA      = loadCoreCriteriaOk cA
-      seedRoot = packEvolutionStateToRoot BoxLeaf (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512)
+      seedRoot = packEvolutionStateToRoot emptyHMSet (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512)
       parityOk =
         all (modeParityAndWorkOk . snd) par &&
         checkTagFreePackUnpackRoundTrip &&
