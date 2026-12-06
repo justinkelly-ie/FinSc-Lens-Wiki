@@ -5,7 +5,9 @@ import Control.App.Console
 import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
-import FinScBox.HereditaryMSet
+import FinScBox.RecBox
+import FinScBox.TimeStream
+import FinScBox.SpreadPoly
 import FinScBox.Lenses
 import FinScSpace
 import FinScLens
@@ -63,7 +65,7 @@ runFrameAudit = do
         [ "----------------------------------------------------------------"
         , "[Audit 9-Live] Deflection Spread & Frame-Covariant 3D Observation"
         , "  * Live Load Deflection Spread (18 sweeps): vac=" ++ show sVac ++ ", topDipole=" ++ show sDp ++ ": ok=" ++ show deflOk
-        , "  * Frame-Covariant 3D Observation (Space 3 == PureMultiset): raw=" ++ show fRaw ++
+        , "  * Frame-Covariant 3D Observation (Space 3 == (RecBox BoxInt)): raw=" ++ show fRaw ++
           ", rotated=" ++ show fRot ++ ", Q=" ++ show fQ ++ ": ok=" ++ show frmOk
         , "  -> Live Frame Audit pass=" ++ show pass
         ]
@@ -106,7 +108,7 @@ runReggeCurvatureAudit = do
       mSpr = ModeFactor 1 4
       ax2  = spaceBasis {n = 2}
       ax3  = spaceBasis {n = 3}
-      ax3B = pureMSetBasis 3
+      ax3B = recBoxBasis 3
       dp2D     = seedBoundDipole ax2  [0, 0]    [0, 1]    4096
       dp3DLow  = seedBoundDipole ax3  [0, 0, 0] [0, 0, 1] 2048
       dp3DHigh = seedBoundDipole ax3  [0, 0, 0] [0, 0, 1] 4096
@@ -146,7 +148,7 @@ runReggeCurvatureAudit = do
           " -> det>0=" ++ show (rep2D.rvGramDet > 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport rep2D)
         , "  * 3D Dipole Mass Monotonicity (amp=2048 < amp=4096, r=2): ok=" ++ show pos3DOk ++
           " -> det2048>0=" ++ show (repLow3D.rvGramDet > 0) ++ ", det4096>0=" ++ show (repHi3DA.rvGramDet > 0)
-        , "  * 3D Model A (Space 3) == Model B (PureMultiset) Parity: ok=" ++ show parityOk
+        , "  * 3D Model A (Space 3) == Model B ((RecBox BoxInt)) Parity: ok=" ++ show parityOk
         , "  * 3D Rim-Ring Hyperbolic Saddle (3x amp=1500 at r=2): ok=" ++ show saddleOk ++
           " -> det<0=" ++ show (repSad3D.rvGramDet < 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport repSad3D)
         , "  -> Audit 10 (Dynamical Regge Curvature) pass=" ++ show pass

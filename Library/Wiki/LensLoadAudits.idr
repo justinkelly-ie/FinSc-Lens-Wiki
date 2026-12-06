@@ -5,7 +5,9 @@ import Control.App.Console
 import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
-import FinScBox.HereditaryMSet
+import FinScBox.RecBox
+import FinScBox.TimeStream
+import FinScBox.SpreadPoly
 import FinScBox.Lenses
 import FinScSpace
 import FinScLens
@@ -35,7 +37,7 @@ export
 runLabExcitationAxis :
   GroupCoord k =>
   BlackBoxLab e box k ->
-  (axisT : PureMultiset) ->
+  (axisT : (RecBox BoxInt)) ->
   StepMode ->
   Nat ->
   EvolutionState k ->
@@ -51,7 +53,7 @@ export
 runBgExcitationAxis :
   GroupCoord k =>
   BlackBoxLab e box k ->
-  (axisT : PureMultiset) ->
+  (axisT : (RecBox BoxInt)) ->
   StepMode ->
   Nat ->
   EvolutionState k ->
@@ -338,7 +340,7 @@ public export
 mkParityReport :
   EndAudit (Space 2) ->
   (ExcitationReport, Bool, Bool, Bool) ->
-  EndAudit PureMultiset ->
+  EndAudit (RecBox BoxInt) ->
   (ExcitationReport, Bool, Bool, Bool) ->
   ModeParityReport
 mkParityReport bgA (wA, balA, antiA, symA) bgB (wB, balB, antiB, symB) =
@@ -354,7 +356,7 @@ runModeParityCheck :
   App1 {u = Any} e ModeParityReport
 runModeParityCheck mode steps = App1.do
   let dpA = seedBoundDipole (spaceBasis {n = 2}) [4, 5] [4, 6] 8192
-      dpB = seedBoundDipole (pureMSetBasis 2) [4, 5] [4, 6] 8192
+      dpB = seedBoundDipole (recBoxBasis 2) [4, 5] [4, 6] 8192
   eaBgA <- bootInjectAndRun (flatLab {n = 2}) mode steps dpA
   eaBgB <- bootInjectAndRun (hereditaryLab 2) mode steps dpB
   resA  <- runLabExcitation (flatLab {n = 2}) mode steps dpA eaBgA.eaState
@@ -413,11 +415,11 @@ public export
 buildAudit4and5Report : LoadCoreMetrics -> List (String, ModeParityReport) -> (Bool, List String)
 buildAudit4and5Report cA par =
   let okA      = loadCoreCriteriaOk cA
-      seedRoot = packEvolutionStateToRoot emptyHMSet (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512)
+      seedRoot = packEvolutionStateToRoot emptyRecBox (seedDirectedPulse (recBoxBasis 2) [0, 0] (FS FZ) 512)
       parityOk =
         all (modeParityAndWorkOk . snd) par &&
         checkTagFreePackUnpackRoundTrip &&
-        (sumHMSet seedRoot == 0) &&
+        (totalMassRecBox seedRoot == 0) &&
         (cA.lcNetSum == 0) && cA.lcAntiOk && cA.lcSymOk && cA.lcBalOk
       pass     = okA && parityOk
   in (pass, mkAudit4and5Lines cA par okA pass)

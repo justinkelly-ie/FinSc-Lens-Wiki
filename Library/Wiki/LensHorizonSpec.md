@@ -28,7 +28,7 @@ public export
    in (obs.cyclesCompleted == 2) &&
       (obs.streamWorkUsed == 6) &&
       (obs.freezeReason == YieldExhausted) &&
-      (classifyHereditaryClose emptyHMSet == CleanVacuumCollapse)) = True
+      (classifyHereditaryClose emptyRecBox == CleanVacuumCollapse)) = True
 prfLensHorizonQuick = Refl
 ```
 
@@ -60,7 +60,7 @@ checkLensHorizonAndReadoutSuite =
       rvUni = observeReggeVertexStar ax3 pSpr v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
       rv4   = observeReggeVertexStar ax2 pSpr (mkCoord ax2 [0, 0])
                 (map (mkCoord ax2) [[1, 0], [0, 1], [-1, 0], [0, -1]]) neutral
-  in (r6 == spreadZHMSet 6) &&
+  in (r6 == spreadZ 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
      (y6 <= b6) &&

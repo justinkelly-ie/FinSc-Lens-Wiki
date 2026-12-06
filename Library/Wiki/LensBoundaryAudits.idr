@@ -5,7 +5,9 @@ import Control.App.Console
 import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
-import FinScBox.HereditaryMSet
+import FinScBox.RecBox
+import FinScBox.TimeStream
+import FinScBox.SpreadPoly
 import FinScBox.Views
 import FinScBox.Lenses
 import FinScBox.MultisetCodec
@@ -23,9 +25,9 @@ import FinScLens
 public export
 protonMSet : Configuration
 protonMSet =
-  singletonHMSet (scalarKeyHMSet 1) 2 <+>
-  singletonHMSet (scalarKeyHMSet 2) 2 <+>
-  singletonHMSet (scalarKeyHMSet 3) (-1)
+  singletonRecBox (scalarKeyRecBox 1) 2 <+>
+  singletonRecBox (scalarKeyRecBox 2) 2 <+>
+  singletonRecBox (scalarKeyRecBox 3) (-1)
 
 public export
 protonSettingText : String
@@ -87,7 +89,7 @@ runHereditaryGuardedSplitBoundary :
 runHereditaryGuardedSplitBoundary settingTxt wA wB = do
   Element payload _ <- validateAndDecodeSetting settingTxt
   Element _ _       <- requireBalancedSplit wA wB
-  let p50 = mkPureCoord [5, 0]
+  let p50 = mkRecBoxCoord [5, 0]
   root <- app1 $ App1.do
     u0 <- bootHereditary0D
     u1 <- splitHereditaryFromVacuum p50 p50 payload u0
@@ -100,14 +102,14 @@ runHereditaryHorizonProbe :
   HorizonSpec -> Configuration -> App e HorizonObservationReport
 runHereditaryHorizonProbe spec crossingPayload = do
   Element validSpec _ <- requireValidHorizon spec
-  let p50  = mkPureCoord [5, 0]
-      p30  = mkPureCoord [30, 30]
+  let p50  = mkRecBoxCoord [5, 0]
+      p30  = mkRecBoxCoord [30, 30]
       lens = MkExternalLens
                (lookupLocalizedAt p50)
                (blackShift validSpec.retroDepth)
-               emptyHMSet
+               emptyRecBox
                (\zoomed =>
-                  let workPerCycle = (streamPeelWorkHMSet zoomed).workSteps
+                  let workPerCycle = (streamPeelWorkRecBox zoomed).workSteps
                   in observeHorizonFreeze validSpec workPerCycle)
   rep <- app1 $ App1.do
     u0  <- bootHereditary0D
@@ -193,16 +195,16 @@ stepAndObserveZoom False _ u = App1.do
   App1.pure1 (True # u1)
 stepAndObserveZoom True True u = App1.do
   u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  obsW <- observeClosedLens (zoomedPureLens (blackShift 1) (redShift 1) (/= emptyHMSet)) u1
+  obsW <- observeClosedLens (zoomedRecBoxLens (blackShift 1) (redShift 1) (/= emptyRecBox)) u1
   let MkPureObs u2 _ _ = obsW
   App1.pure1 (True # u2)
 stepAndObserveZoom True False u = App1.do
   u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
-  obsS <- observeClosedLens (zoomedPureLens (blackShift 2) emptyHMSet (/= emptyHMSet)) u1
+  obsS <- observeClosedLens (zoomedRecBoxLens (blackShift 2) emptyRecBox (/= emptyRecBox)) u1
   let MkPureObs u2 sOk _ = obsS
-  obsT <- observeClosedLens (zoomedPureLens emptyHMSet (blackShift 1) (/= emptyHMSet)) u2
+  obsT <- observeClosedLens (zoomedRecBoxLens emptyRecBox (blackShift 1) (/= emptyRecBox)) u2
   let MkPureObs u3 tOk _ = obsT
-  obsR <- observeClosedLens (zoomedPureLens (redShift 1) (redShift 1) renderPureMultiset) u3
+  obsR <- observeClosedLens (zoomedRecBoxLens (redShift 1) (redShift 1) renderRecBox) u3
   let MkPureObs u4 txt _ = obsR
   App1.pure1 ((sOk && tOk && txt /= "" && txt /= "[]") # u4)
 
@@ -226,7 +228,7 @@ driveHereditaryRef observeZooms (S wrem) live u snapsOk = App1.do
     Z => case live of
            Z   => driveHereditaryRef observeZooms Z Z u1 snapsOk
            S _ => App1.do
-             uw <- injectHereditaryState (seedDirectedPulse (pureMSetBasis 2) [0, 0] (FS FZ) 512) u1
+             uw <- injectHereditaryState (seedDirectedPulse (recBoxBasis 2) [0, 0] (FS FZ) 512) u1
              driveHereditaryRef observeZooms Z live uw snapsOk
     S _ => driveHereditaryRef observeZooms wrem live u1 snapsOk
 
@@ -234,7 +236,7 @@ export
 runHereditaryRef : Bool -> App1 {u = Any} e (String, Bool)
 runHereditaryRef observeZooms = App1.do
   u0 <- bootHereditary0D
-  u1 <- injectHereditaryState (seedBoundDipole (pureMSetBasis 2) [4, 5] [4, 6] 8192) u0
+  u1 <- injectHereditaryState (seedBoundDipole (recBoxBasis 2) [4, 5] [4, 6] 8192) u0
   driveHereditaryRef observeZooms 3 3 u1 True
 
 export

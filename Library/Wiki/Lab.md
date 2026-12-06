@@ -10,7 +10,7 @@ import FinScBox.Interfaces [Interfaces](../../../FinSc-Box-Wiki/Library/Wiki/Int
 
 import FinScBox.Box [Box](../../../FinSc-Box-Wiki/Library/Wiki/Box.md)
 
-import FinScBox.HereditaryMSe t[HereditaryMSet](../../../FinSc-Box-Wiki/Library/Wiki/HereditaryMSet.md)
+import FinScBox.HereditaryMSe t[RecBox](../../../FinSc-Box-Wiki/Library/Wiki/RecBox.md)
 
 import FinScBox.Lenses [Lenses](../../../FinSc-Box-Wiki/Library/Wiki/Lenses.md)
 

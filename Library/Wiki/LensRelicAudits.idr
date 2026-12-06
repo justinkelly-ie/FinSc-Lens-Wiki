@@ -6,7 +6,9 @@ import Data.List
 import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
-import FinScBox.HereditaryMSet
+import FinScBox.RecBox
+import FinScBox.TimeStream
+import FinScBox.SpreadPoly
 import FinScBox.Views
 import FinScBox.QuadraticExchange
 import FinScSpace
@@ -82,11 +84,11 @@ runLab3DZBand lab = App1.do
 export
 runEmergent3DLoad : App1 {u = Any} e Emergent3DReport
 runEmergent3DLoad = App1.do
-  let exc3DB  = seedDirectedPulse (pureMSetBasis 3) [0, 0, 0] (FS (FS FZ)) 512
-      dpTopZB = seedBoundDipole   (pureMSetBasis 3) [1, 0, 3] [1, 0, 4] 8192
+  let exc3DB  = seedDirectedPulse (recBoxBasis 3) [0, 0, 0] (FS (FS FZ)) 512
+      dpTopZB = seedBoundDipole   (recBoxBasis 3) [1, 0, 3] [1, 0, 4] 8192
       combP   = polarityBox (dpTopZB <+> exc3DB)
-      axCnt   = treeSizeNonZero (activeAxisAtomsOf (pureMSetBasis 2) combP)
-      unCnt   = treeSizeNonZero (activeUnitAxesOf  (pureMSetBasis 2) combP)
+      axCnt   = boxNonZeroCount (activeAxisAtomsOf (recBoxBasis 2) combP)
+      unCnt   = boxNonZeroCount (activeUnitAxesOf  (recBoxBasis 2) combP)
   (vZA, tZA, bZA, okA) <- runLab3DZBand (flatLab {n = 3})
   (vZB, tZB, bZB, okB) <- runLab3DZBand (hereditaryLab 2)
   let par3D = sameExcitationTrajectory vZA vZB &&
@@ -145,18 +147,18 @@ showPacedStats w =
 public export
 check4SweepSkipParity :
   EvolutionState (Space 2) ->
-  EvolutionState PureMultiset ->
+  EvolutionState (RecBox BoxInt) ->
   (Bool, Nat, Nat)
 check4SweepSkipParity stA stB =
   let pSpr      = canonDynamicsParams (ModeFactor 1 4)
       (_, skA4) = freezeDynamics (spaceBasis {n = 2}) pSpr 100000 4 stA
-      (_, skB4) = freezeDynamics (pureMSetBasis 2)    pSpr 100000 4 stB
+      (_, skB4) = freezeDynamics (recBoxBasis 2)    pSpr 100000 4 stB
   in (skB4 == skA4, skA4, skB4)
 
 public export
 runZ12ThrottledRace : (Bool, Nat, Nat, Nat, Nat)
 runZ12ThrottledRace =
-  let (MkAnyGohBound _ gb12, _) = selfBoundOfHMSet (spreadZHMSet 12)
+  let (MkAnyGohBound _ gb12, _) = selfBoundOfRecBox (spreadZ 12)
       quota  = gb12.boundSteps * 40
       dp8192 = seedBoundDipole (spaceBasis {n = 2}) [4, 5] [4, 6] 8192
       pFast  = { dpLagDiv := 0, dpLinkCoup := 0 } (canonDynamicsParams (ModeFactor 4 1))
@@ -171,7 +173,7 @@ public export
 auditCoupledSourceFlow : (Bool, BoxInt, BoxInt)
 auditCoupledSourceFlow =
   let eSrc0 : Configuration
-      eSrc0 = wrapBox (mkPureCoord [0, 8]) + wrapBox (mkPureCoord [0, -4]) + wrapBox (mkPureCoord [0, 0])
+      eSrc0 = wrapRecBox (mkRecBoxCoord [0, 8]) + wrapRecBox (mkRecBoxCoord [0, -4]) + wrapRecBox (mkRecBoxCoord [0, 0])
       stepF = stepCoupledSourceFlow (spaceBasis {n = 2}) (canonDynamicsParams ModeLinear) 50
       qBud  = MkGohBound {capacity = 0} 10000
       s1    = (fst (freezeStateStreamWith 0 qBud 1 stepF (neutral, eSrc0))).relicState
@@ -183,27 +185,27 @@ auditCoupledSourceFlow =
       qU3   = stateQuadrance (fst s3)
       qU6   = stateQuadrance (fst s6)
       ok    = (qU1 > 0) && (qU1 <= 2500) && (qU2 > qU1) && (qU2 <= 5000) &&
-              (qU3 > qU2) && (qU3 <= 7500) && (snd s3 == emptyHMSet) &&
+              (qU3 > qU2) && (qU3 <= 7500) && (snd s3 == emptyRecBox) &&
               (qU6 <= qU3) && (qU6 > 0) &&
               (stateNetSum (fst s6) == 0)
   in (ok, qU3, qU6)
 
-||| One cosmological cycle where `eSrc : TopologicalRelic` (`HereditaryMSet MultisetBit`) serves as BOTH `GohBound` clock
+||| One cosmological cycle where `eSrc : TopologicalRelic` (`RecBox MultisetBit`) serves as BOTH `GohBound` clock
 ||| AND boundary bond reservoir feeding an empty universe, quenching to the next `TopologicalRelic`.
 public export
 runRelicCycle : (qAmp : BoxInt) -> TopologicalRelic -> (TopologicalRelic, Nat, Nat, BoxInt, Bool)
 runRelicCycle qAmp eSrc =
-  let (MkAnyGohBound _ yBound, sBud) = selfBoundOfHMSet eSrc
+  let (MkAnyGohBound _ yBound, sBud) = selfBoundOfRecBox eSrc
       bnd    = yBound.boundSteps
       rCyc   = fst (freezeStateStreamWith 0 (MkGohBound {capacity = 0} (bnd * 25)) (max 4 sBud)
-                                          (stepCoupledSourceFlow (pureMSetBasis 2) (canonDynamicsParams ModeLinear) qAmp)
-                                          (neutral, the Configuration (castSupportHMSet eSrc)))
+                                          (stepCoupledSourceFlow (recBoxBasis 2) (canonDynamicsParams ModeLinear) qAmp)
+                                          (neutral, the Configuration (castSupportRecBox eSrc)))
       uOut   = fst rCyc.relicState
       remSrc = snd rCyc.relicState
       qOut   = stateQuadrance uOut
-      nextR  = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot emptyHMSet uOut))
+      nextR  = the TopologicalRelic (castSupportRecBox (packEvolutionStateToRoot emptyRecBox uOut))
       ok     = (bnd > 0) && (sBud > 0) && (rCyc.stepsConsumed > 0) &&
-               (qOut > 0) && (fastPeelWorkHMSet remSrc < fastPeelWorkHMSet eSrc) &&
+               (qOut > 0) && (fastPeelWorkRecBox remSrc < fastPeelWorkRecBox eSrc) &&
                (stateNetSum uOut == 0) &&
                (rCyc.freezeReason == YieldExhausted || rCyc.freezeReason == StepHorizonReached)
   in (nextR, bnd, rCyc.stepsConsumed, qOut, ok)
@@ -220,17 +222,17 @@ runRelicChain (S rem) qAmp eSrc =
   in (ok && restOk, fixedPt, (bnd, sw, qOut) :: restTrace, finalR)
 
 public export
-seedToFirstRelic : EvolutionState PureMultiset -> TopologicalRelic
+seedToFirstRelic : EvolutionState (RecBox BoxInt) -> TopologicalRelic
 seedToFirstRelic seedPure =
-  let (rCyc1, _) = freezeDynamics (pureMSetBasis 2) (canonDynamicsParams (ModeFactor 1 4)) 600 5 seedPure
-  in castSupportHMSet (packEvolutionStateToRoot emptyHMSet rCyc1.relicState)
+  let (rCyc1, _) = freezeDynamics (recBoxBasis 2) (canonDynamicsParams (ModeFactor 1 4)) 600 5 seedPure
+  in castSupportRecBox (packEvolutionStateToRoot emptyRecBox rCyc1.relicState)
 
 public export
 auditRelicBoundChain : (Bool, Bool, Bool, Bool, List (Nat, Nat, BoxInt), List (Nat, Nat, BoxInt))
 auditRelicBoundChain =
-  let suppA = seedToFirstRelic (seedBoundDipole (pureMSetBasis 2) [4, 5] [4, 6] 8192)
-      suppB = seedToFirstRelic (seedDirectedPulse (pureMSetBasis 2) [0, -3] (FS FZ) 2048 <+>
-                                seedDirectedPulse (pureMSetBasis 2) [0, 3] (FS FZ) 2048)
+  let suppA = seedToFirstRelic (seedBoundDipole (recBoxBasis 2) [4, 5] [4, 6] 8192)
+      suppB = seedToFirstRelic (seedDirectedPulse (recBoxBasis 2) [0, -3] (FS FZ) 2048 <+>
+                                seedDirectedPulse (recBoxBasis 2) [0, 3] (FS FZ) 2048)
       (okA, fixA, trA, lastA) = runRelicChain 4 50 suppA
       (okB, fixB, trB, lastB) = runRelicChain 4 50 suppB
   in (okA && okB && fixA, fixA, fixB, lastA == lastB, trA, trB)
@@ -264,30 +266,30 @@ public export
 auditGohSpreadPolyHMSet : (Bool, List String)
 auditGohSpreadPolyHMSet =
   let psi     = gohPsiFactor
-      factOk  = all (\n => spreadZHMSet n == productHMSet (gohDivisorFactorsHMSet n)) (the (List Nat) [1..12]) &&
-                (gohDivisorFactorsHMSet 6 .*. gohDivisorFactorsHMSet 10 == gohDivisorFactorsHMSet 2) &&
-                (productHMSet (gohDivisorFactorsHMSet 6 - gohDivisorFactorsHMSet 2) == divExactPolyHMSet (spreadZHMSet 6) (spreadZHMSet 2))
+      factOk  = all (\n => spreadZ n == productRecBox (gohDivisorFactors n)) (the (List Nat) [1..12]) &&
+                (gohDivisorFactors 6 .*. gohDivisorFactors 10 == gohDivisorFactors 2) &&
+                (productRecBox (gohDivisorFactors 6 - gohDivisorFactors 2) == divExactPoly (spreadZ 6) (spreadZ 2))
       rootOk  = all id
-        [ evalPolyHMSetAt (psi 2)  (the BoxInt 2) == 2,   evalPolyHMSetAt (psi 3)  (the BoxInt 3) == 0
-        , evalPolyHMSetAt (psi 4)  (the BoxInt 2) == 0,   evalPolyHMSetAt (psi 6)  (the BoxInt 1) == 0
-        , evalPolyHMSetAt (psi 2)  (the BoxInt 0) == 4,   evalPolyHMSetAt (psi 3)  (the BoxInt 0) == 9
-        , evalPolyHMSetAt (psi 4)  (the BoxInt 0) == 4,   evalPolyHMSetAt (psi 5)  (the BoxInt 0) == 25
-        , evalPolyHMSetAt (psi 6)  (the BoxInt 0) == 1,   evalPolyHMSetAt (psi 7)  (the BoxInt 0) == 49
-        , evalPolyHMSetAt (psi 8)  (the BoxInt 0) == 4,   evalPolyHMSetAt (psi 9)  (the BoxInt 0) == 9
-        , evalPolyHMSetAt (psi 10) (the BoxInt 0) == 1,   evalPolyHMSetAt (psi 11) (the BoxInt 0) == 121
-        , evalPolyHMSetAt (psi 12) (the BoxInt 0) == 1
+        [ evalPolyAt (psi 2)  (the BoxInt 2) == 2,   evalPolyAt (psi 3)  (the BoxInt 3) == 0
+        , evalPolyAt (psi 4)  (the BoxInt 2) == 0,   evalPolyAt (psi 6)  (the BoxInt 1) == 0
+        , evalPolyAt (psi 2)  (the BoxInt 0) == 4,   evalPolyAt (psi 3)  (the BoxInt 0) == 9
+        , evalPolyAt (psi 4)  (the BoxInt 0) == 4,   evalPolyAt (psi 5)  (the BoxInt 0) == 25
+        , evalPolyAt (psi 6)  (the BoxInt 0) == 1,   evalPolyAt (psi 7)  (the BoxInt 0) == 49
+        , evalPolyAt (psi 8)  (the BoxInt 0) == 4,   evalPolyAt (psi 9)  (the BoxInt 0) == 9
+        , evalPolyAt (psi 10) (the BoxInt 0) == 1,   evalPolyAt (psi 11) (the BoxInt 0) == 121
+        , evalPolyAt (psi 12) (the BoxInt 0) == 1
         ]
-      fibOk = all (\(n, v) => evalPolyHMSetAt (spreadZHMSet n) (the BoxInt 5) == v)
+      fibOk = all (\(n, v) => evalPolyAt (spreadZ n) (the BoxInt 5) == v)
         (the (List (Nat, BoxInt)) [(1, 5), (2, -5), (3, 20), (4, -45), (5, 125), (6, -320)])
-      z2 = spreadZHMSet 2; z3 = spreadZHMSet 3; z4 = spreadZHMSet 4; z5 = spreadZHMSet 5
-      z6 = spreadZHMSet 6; z8 = spreadZHMSet 8; z9 = spreadZHMSet 9; z10 = spreadZHMSet 10; z12 = spreadZHMSet 12
-      compOk = all (\(p, q, r) => evalPolyHMSetAt p q == r)
+      z2 = spreadZ 2; z3 = spreadZ 3; z4 = spreadZ 4; z5 = spreadZ 5
+      z6 = spreadZ 6; z8 = spreadZ 8; z9 = spreadZ 9; z10 = spreadZ 10; z12 = spreadZ 12
+      compOk = all (\(p, q, r) => evalPolyAt p q == r)
         [(z2, z2, z4), (z2, z3, z6), (z3, z2, z6), (z2, z4, z8), (z3, z3, z9), (z2, z5, z10), (z5, z2, z10), (z3, z4, z12), (z4, z3, z12)]
       MkQuadraticTriple _ b1 r1 = pythPowerTriple 1 (MkBoxInt 28)
       num28       = 4 * b1 * b1
       den28       = r1 * r1
       homogOk     = all (\y => let MkQuadraticTriple _ by _ = pythPowerTriple y (MkBoxInt 28)
-                               in evalHomogPolyHMSet y (spreadZHMSet y) num28 den28 == 4 * by * by)
+                               in evalHomogPoly y (spreadZ y) num28 den28 == 4 * by * by)
                         (the (List Nat) [1, 2, 3, 4])
       (relicZ6,  yBound6,  yUsed6,  sUsed6,  fReason6)  = freezeGohSpreadStream 6
       (relicZ10, yBound10, yUsed10, sUsed10, fReason10) = freezeGohSpreadStream 10
@@ -300,13 +302,13 @@ auditGohSpreadPolyHMSet =
       (activePairOk, pQA3, pQB3, pQA6, pQB6)                        = auditActiveUniversePair
       gohOk = all id [factOk, rootOk, fibOk, compOk, homogOk, frzOk, selfTimeOk, coupledOk, relicCycleOk, activePairOk]
       lines =
-        [ "  * 6-A PureMultiset Goh Spread Polynumber Algebra & Coupled Multiset Dynamics (" ++ show gohOk ++ "):"
-        , "    - Factorization Z_n == prod_{d|n} Psi_d (n=1..12 in PureMultiset) : " ++ show factOk
+        [ "  * 6-A (RecBox BoxInt) Goh Spread Polynumber Algebra & Coupled Multiset Dynamics (" ++ show gohOk ++ "):"
+        , "    - Factorization Z_n == prod_{d|n} Psi_d (n=1..12 in (RecBox BoxInt)) : " ++ show factOk
         , "    - Prime Roots & von Mangoldt Spectrum (Psi_3(3)=0, Psi_4(2)=0, Psi_6(1)=0, Psi_{p^k}(0)=p^2, Psi_comp(0)=1): " ++ show rootOk
         , "    - Fibonacci Specialization Z_n(5) == (-1)^(n-1) * 5 * F_n^2 (n=1..6): " ++ show fibOk
         , "    - Semigroup Composition (Z_2 o Z_2 = Z_4, Z_2 o Z_3 = Z_6, Z_2 o Z_5 = Z_10, Z_3 o Z_4 = Z_12): " ++ show compOk
         , "    - Exact Pythagorean Power Homogenization R_1^(2y) Z_y(4 B_1^2 / R_1^2) == 4 B_y^2 (m=28, y=1..4): " ++ show homogOk
-        , "    - Support -> selfBoundOfHMSet -> freezeTimeStreamWith(Z_6 & Z_10): ok=" ++ show frzOk ++
+        , "    - Support -> selfBoundOfRecBox -> freezeTimeStreamWith(Z_6 & Z_10): ok=" ++ show frzOk ++
           " (Z_10 yieldBound=" ++ show yBound10 ++ ", yields=" ++ show yUsed10 ++
           ", steps=" ++ show sUsed10 ++ ", skips=6 at d=3,4,6,7,8,9 cost 0 GohBound)"
         , "    - Live GohBound Time Dilation (bound=1640 from Z_12): ok=" ++ show selfTimeOk ++
@@ -387,8 +389,8 @@ buildAudit7Report =
       (r6, sk6) = freezeDynamics ax2 pSpr 100000 12 seedD6
       thr1   = nestedNodeCount (throttleBox r1.relicState)
       thr6   = nestedNodeCount (throttleBox r6.relicState)
-      (par1Ok, sk1A4, sk1B4) = check4SweepSkipParity seedD1 (seedBoundDipole (pureMSetBasis 2) [0, 0] [0, 1] 1400)
-      (par6Ok, _,     sk6B4) = check4SweepSkipParity seedD6 (seedBoundDipole (pureMSetBasis 2) [0, -3] [0, 3] 1400)
+      (par1Ok, sk1A4, sk1B4) = check4SweepSkipParity seedD1 (seedBoundDipole (recBoxBasis 2) [0, 0] [0, 1] 1400)
+      (par6Ok, _,     sk6B4) = check4SweepSkipParity seedD6 (seedBoundDipole (recBoxBasis 2) [0, -3] [0, 3] 1400)
       stringBreakOk =
         (stateQuadrance seedD1 == 7840000) && (stateQuadrance seedD6 == 7840000) &&
         (r1.stepsConsumed == 12) && (r6.stepsConsumed == 12) &&
@@ -458,9 +460,9 @@ buildAudit8Report =
       skewBath = symBath <+> bathPair 7
       (rSymB, _)    = freezeDynamics ax2 pSpr 100000 12 symBath
       (rSkB, skSkB) = freezeDynamics ax2 pSpr 100000 12 skewBath
-      (parSkOk, _, skSkB4) = check4SweepSkipParity skewBath (seedBoundDipole (pureMSetBasis 2) [7, 0] [7, 1] 2048)
-      (rSkB4, _)           = freezeDynamics (pureMSetBasis 2) pSpr 100000 4 (seedBoundDipole (pureMSetBasis 2) [7, 0] [7, 1] 2048)
-      relicSk              = the TopologicalRelic (castSupportHMSet (packEvolutionStateToRoot emptyHMSet rSkB4.relicState))
+      (parSkOk, _, skSkB4) = check4SweepSkipParity skewBath (seedBoundDipole (recBoxBasis 2) [7, 0] [7, 1] 2048)
+      (rSkB4, _)           = freezeDynamics (recBoxBasis 2) pSpr 100000 4 (seedBoundDipole (recBoxBasis 2) [7, 0] [7, 1] 2048)
+      relicSk              = the TopologicalRelic (castSupportRecBox (packEvolutionStateToRoot emptyRecBox rSkB4.relicState))
       cpBathOk =
         (classifyFlatClose symBath == CleanVacuumCollapse) &&
         (rSymB.freezeReason == NaturalCompletion) && (rSymB.stepsConsumed == 0) &&
@@ -468,7 +470,7 @@ buildAudit8Report =
         (classifyFlatClose rSkB.relicState /= CleanVacuumCollapse) &&
         (rSkB.stepsConsumed == 12) && (skSkB > 0) && (stateQuadrance rSkB.relicState > 0) &&
         (stateNetSum rSkB.relicState == 0) &&
-        parSkOk && (skSkB4 > 0) && (relicSk /= emptyHMSet)
+        parSkOk && (skSkB4 > 0) && (relicSk /= emptyRecBox)
 
       -- 8-A-2: Equal-Q0 topology lifetime comparison (1 concentrated edge amp=2000 vs 4-edge loop amp=1000, Q0=4,000,000)
       edge2000 = seedEdgeFlux ax2 [0, 0] [1, 0] 2000
@@ -493,8 +495,8 @@ buildAudit8Report =
       (rSame, skSame) = freezeDynamics ax2 pSpr 100000 12 vSame
       (rOpp, skOpp)   = freezeDynamics ax2 pSpr 100000 12 vOpp
       thrOpp  = nestedNodeCount (throttleBox rOpp.relicState)
-      vLB = seedFluxPlaquette (pureMSetBasis 2) 0 0 1050
-      vRB = seedFluxPlaquette (pureMSetBasis 2) 1 0 1050
+      vLB = seedFluxPlaquette (recBoxBasis 2) 0 0 1050
+      vRB = seedFluxPlaquette (recBoxBasis 2) 1 0 1050
       (parSameOk, _, skSameB4) = check4SweepSkipParity vSame (vLB <+> vRB)
       (parOppOk,  _, skOppB4)  = check4SweepSkipParity vOpp  (vLB <+> negM vRB)
       plaqCollisionOk =
@@ -512,12 +514,12 @@ buildAudit8Report =
         (classifyFlatClose rZero.relicState == CleanVacuumCollapse) ||
         (classifyFlatClose rExh.relicState == CleanVacuumCollapse)
 
-      rootDp = packEvolutionStateToRoot emptyHMSet (seedBoundDipole (pureMSetBasis 2) [0, 0] [0, 1] 1400)
-      rawMinusNormalGap   = minus (hmNodeCount rootDp) (hmNonZeroCount rootDp)
-      (MkAnyGohBound _ unsplitBound, _) = selfBoundOfHMSet (scalarKeyHMSet 1)
+      rootDp = packEvolutionStateToRoot emptyRecBox (seedBoundDipole (recBoxBasis 2) [0, 0] [0, 1] 1400)
+      rawMinusNormalGap   = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
+      (MkAnyGohBound _ unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
       chatClaimRawNormalGapNonZero =
         (rawMinusNormalGap > 0) ||
-        ((rawMinusNormalGap == 0) == (rootDp == emptyHMSet)) ||
+        ((rawMinusNormalGap == 0) == (rootDp == emptyRecBox)) ||
         (unsplitBound.boundSteps == 0)
 
       (r20, _) = freezeDynamics ax2 pSpr 100000 20 dp1400
@@ -552,7 +554,7 @@ buildAudit8Report =
           " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.relicState) ++
           ", Q_exh=" ++ show (stateQuadrance rExh.relicState) ++ ", close=" ++ show (classifyFlatClose rExh.relicState) ++ ")"
         , "    - Claim \"GohBound is raw-vs-normal gap; gap=0 => []\" -> " ++ show chatClaimRawNormalGapNonZero ++
-          " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (hmNodeCount rootDp) ++
+          " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (recBoxNodeCount rootDp) ++
           " nodes /= [], unsplit scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"
         , "    - Claim \"FinSc-Space dynamics reconciles separated pairs to []\" -> " ++ show chatClaimDipoleSettlesToVacuum ++
           " (counterexample: 20-sweep reason=" ++ show r20.freezeReason ++ ", Q20=" ++ show (stateQuadrance r20.relicState) ++
