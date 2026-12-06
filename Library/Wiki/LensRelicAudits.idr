@@ -263,8 +263,8 @@ auditActiveUniversePair =
   in (ok, qA3, qB3, qA6, qB6)
 
 public export
-auditGohSpreadPolyHMSet : (Bool, List String)
-auditGohSpreadPolyHMSet =
+auditGohSpreadPoly : (Bool, List String)
+auditGohSpreadPoly =
   let psi     = gohPsiFactor
       factOk  = all (\n => spreadZ n == productRecBox (gohDivisorFactors n)) (the (List Nat) [1..12]) &&
                 (gohDivisorFactors 6 .*. gohDivisorFactors 10 == gohDivisorFactors 2) &&
@@ -327,7 +327,7 @@ auditGohSpreadPolyHMSet =
 public export
 buildAudit6Report : LoadCoreMetrics -> Emergent3DReport -> (Bool, List String)
 buildAudit6Report pCan e3D =
-  let (gohOk, gohLines) = auditGohSpreadPolyHMSet
+  let (gohOk, gohLines) = auditGohSpreadPoly
       wDp               = collectPacedWork (1, 4) 18 (seedBoundDipole (spaceBasis {n = 2}) [4, 5] [4, 6] 8192)
       wVac              = collectPacedWork (1, 4) 18 (seedDirectedPulse (spaceBasis {n = 2}) [0, 0] (FS FZ) 512)
       ok3D              = emergent3DCriteriaOk e3D

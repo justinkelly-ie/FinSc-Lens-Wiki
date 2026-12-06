@@ -34,7 +34,7 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `TwoBodyReport`            | `FinScLens.Measurements` — `tbBot`, `tbTop`, `tbSingleBot : BandProbe`, `tbLinearBotSy`, `tbQuad : QuadSummary`                           | **Yes**              | **Recognition:** `isValidTwoBodyReport` (`isValidBandProbe` + `isValidQuadSummary`). **Equality:** `Eq TwoBodyReport`.                                                             |
 | `CausalLightConeReport`    | `FinScLens.Measurements` — spacelike flag + `clEarlyVacX`/`clLateVacX` + `clEarlyDp`/`clLateDp : BandProbe`                               | **Yes**              | **Recognition:** `isValidCausalLightConeReport`. **Equality:** `Eq CausalLightConeReport`.                                                                                         |
 | `AnisotropicStressReport`  | `FinScLens.Measurements` — quadrupole `BoxInt`s + `asProbeHoriz`/`asProbeVert : BandProbe`                                                | **Yes**              | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** `Eq AnisotropicStressReport`.                                                                                     |
-| `ReggeVertexReport`        | `FinScLens.Measurements` — face quadreas `List BoxInt`, apex spreads, `rvGramDet`, scale-free `rvNormalizedDet`                           | **Yes**              | **Recognition:** `isValidReggeVertexReport` (`length >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`s). **Equality:** `Eq ReggeVertexReport` & `Show`.                 |
+| `ReggeVertexReport m`      | `FinScLens.Measurements` — face quadreas `Box BoxInt (Fin m)`, denoms, `rvGramDet`, `rvNormalizedDet`    | **Yes**              | **Recognition:** `isValidReggeVertexReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** `Eq (ReggeVertexReport m)` & `Show`.                    |
 | `StepTel`                  | `FinScLens.Lab` — `(stQuad : BoxInt, stWork : Nat, stBalOk : Bool)`                                                                       | **Yes**              | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** `Eq StepTel` & `Show`.                                                                                 |
 | `EndAudit k`               | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)`                                            | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`.          |
 | `BlackBoxLab e box k`      | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labObserve, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`.                                                      |
@@ -66,8 +66,8 @@ public export
        lcBad  = MkCausalLightConeReport True pOk prOk pOk prBad
        asOk   = MkAnisotropicStressReport 0 0 prOk prOk True 0
        asBad  = MkAnisotropicStressReport 0 0 prOk prBad True 0
-       rvOk   = MkReggeVertexReport [4, 4, 4] [MkProportion 3 4, MkProportion 3 4, MkProportion 3 4] 0 (MkProportion 0 1)
-       rvBad  = MkReggeVertexReport [0, 4, 4] [MkProportion 3 4, MkProportion 3 4, MkProportion 3 4] 0 (MkProportion 0 1)
+       rvOk   = MkReggeVertexReport (fromSeqBox {n = 3} [4, 4, 4]) (fromSeqBox {n = 3} [16, 16, 16]) 0 (MkProportion 0 1)
+       rvBad  = MkReggeVertexReport (fromSeqBox {n = 3} [0, 4, 4]) (fromSeqBox {n = 3} [16, 16, 16]) 0 (MkProportion 0 1)
        tel    = MkStepTel 400 4 True
    in (hSpec == hSpec) &&
       (hObs == hObs) &&

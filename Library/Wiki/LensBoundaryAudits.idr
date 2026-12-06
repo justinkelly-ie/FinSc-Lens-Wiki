@@ -23,8 +23,8 @@ import FinScLens
 
 ||| Canonical triad `(+2, +2, -1)` at axes `1, 2, 3` used as a non-trivial boundary probe payload.
 public export
-protonMSet : Configuration
-protonMSet =
+protonRecBox : Configuration
+protonRecBox =
   singletonRecBox (scalarKeyRecBox 1) 2 <+>
   singletonRecBox (scalarKeyRecBox 2) 2 <+>
   singletonRecBox (scalarKeyRecBox 3) (-1)
@@ -248,8 +248,8 @@ runAudit3 = do
   let deepUVSpec = mkPolyBoundHorizonSpec 10 2
   (cA0, msgA0) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runFlatHorizonProbe coarseSpec))
   (cA2, msgA2) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runFlatHorizonProbe deepUVSpec))
-  (cB0, msgB0) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe coarseSpec protonMSet))
-  (cB2, msgB2) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe deepUVSpec protonMSet))
+  (cB0, msgB0) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe coarseSpec protonRecBox))
+  (cB2, msgB2) <- probeFrozenCycles (the (App (UniverseErr :: e) HorizonObservationReport) (runHereditaryHorizonProbe deepUVSpec protonRecBox))
   (unobsTxt, _)           <- app1 (runHereditaryRef False)
   (obsTxt, zoomSnapsOk) <- app1 (runHereditaryRef True)
   let nonInterfering = (unobsTxt == obsTxt) && (unobsTxt /= "[]") && zoomSnapsOk

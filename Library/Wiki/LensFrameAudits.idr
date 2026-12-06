@@ -79,13 +79,14 @@ runFrameAudit = do
 ||| Evolves any seed inside any `BlackBoxLab` and observes Regge curvature via `PureObservation`.
 export
 runLabRegge :
+  {m : Nat} ->
   Ord k =>
   BlackBoxLab e box k ->
   StepMode ->
   Nat ->
   EvolutionState k ->
-  (AxisBasis k -> (k, List k)) ->
-  App1 {u = Any} e ReggeVertexReport
+  (AxisBasis k -> (k, Fin (S m) -> k)) ->
+  App1 {u = Any} e (ReggeVertexReport (S m))
 runLabRegge lab mode steps seed mkStar = App1.do
   let params     = canonDynamicsParams mode
       (v0, ring) = mkStar lab.labBasis

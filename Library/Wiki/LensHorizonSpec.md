@@ -56,10 +56,14 @@ checkLensHorizonAndReadoutSuite =
       pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, ring) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 pSpr v0 ring neutral
-      uLoad = diagEmbedNested (foldl (\b, v => setBox v (MkBoxInt 5000000) b) BoxLeaf (v0 :: ring))
+      uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (tabulateFinBox {v = MultisetBit, n = 3} (\_ => OneBit)))
       rvUni = observeReggeVertexStar ax3 pSpr v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
-      rv4   = observeReggeVertexStar ax2 pSpr (mkCoord ax2 [0, 0])
-                (map (mkCoord ax2) [[1, 0], [0, 1], [-1, 0], [0, -1]]) neutral
+      spoke4 : Fin 4 -> Space 2
+      spoke4 FZ             = [1, 0]
+      spoke4 (FS FZ)        = [0, 1]
+      spoke4 (FS (FS FZ))   = [-1, 0]
+      spoke4 (FS (FS (FS _))) = [0, -1]
+      rv4   = observeReggeVertexStar ax2 pSpr (mkCoord ax2 [0, 0]) (mkCoord ax2 . spoke4) neutral
   in (r6 == spreadZ 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
@@ -77,6 +81,6 @@ checkLensHorizonAndReadoutSuite =
      isValidReggeVertexReport rvUni &&
      (rvUni.rvGramDet == 0) &&
      isValidReggeVertexReport rv4 &&
-     (length rv4.rvFaceQuadreas == 4) &&
+     (boxNonZeroCount rv4.rvFaceQuadreas == 4) &&
      (rv4.rvGramDet == 0)
 ```
