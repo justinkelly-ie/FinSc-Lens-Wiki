@@ -1,3 +1,7 @@
+---
+title: FinSc-Lens-Wiki README
+---
+
 # FinSc-Lens-Wiki
 
 **Literate Idris 2 specifications, `QTT 0` proofs, and multi-observer experimental suites for [`FinSc-Lens`](../FinSc-Lens).**
@@ -15,7 +19,7 @@
 
 ```bash
 cd FinSc-Lens-Wiki
-idris2 --build FinSc-Lens-Wiki.ipkg
+idris2 --build finsc-lens-wiki.ipkg
 ./build/exec/finsc-lens-wiki           # Full suite (Sterling + Horizon + all multi-observer experiments)
 ./build/exec/finsc-lens-wiki --quick   # Fast Sterling + Horizon + Boundary/Lens checks only
 ```

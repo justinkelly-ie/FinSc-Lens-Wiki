@@ -1,13 +1,13 @@
-package FinSc-Lens-Wiki
+package finsc-lens-wiki
 version = 0.1.0
-authors = "Justin"
+authors = "Justin Kelly"
 brief   = "FinSc-Lens-Wiki: Sterling Definitions, Literate Horizon Specs & Multi-Observer Experiments for FinSc-Lens"
 
 depends = base >= 0.8.0
         , linear
-        , FinSc-Box
-        , FinSc-Space
-        , FinSc-Lens
+        , finsc-box
+        , finsc-space
+        , finsc-lens
 
 modules = Wiki.LensSterlingSpec
         , Wiki.LensHorizonSpec
