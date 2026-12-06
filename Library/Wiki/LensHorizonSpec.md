@@ -24,10 +24,10 @@ import FinScLens.Measurements
 public export
 0 prfLensHorizonQuick :
   (let h8  = MkHorizonSpec (BoundedTime 8) 1 8
-       obs = observeHorizonFreeze h8 3
-   in (obs.cyclesCompleted == 2) &&
-      (obs.streamWorkUsed == 6) &&
-      (obs.freezeReason == YieldExhausted) &&
+       (_, _, cyc, wrk, rsn) = observeHorizonFreeze h8 3
+   in (cyc == 2) &&
+      (wrk == 6) &&
+      (rsn == YieldExhausted) &&
       (classifyHereditaryClose emptyRecBox == CleanVacuumCollapse)) = True
 prfLensHorizonQuick = Refl
 ```
@@ -56,7 +56,7 @@ checkLensHorizonAndReadoutSuite =
       pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, ring) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 pSpr v0 ring neutral
-      uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (tabulateFinBox {v = MultisetBit, n = 3} (\_ => OneBit)))
+      uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (finSupportBox 3))
       rvUni = observeReggeVertexStar ax3 pSpr v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
       spoke4 : Fin 4 -> Space 2
       spoke4 FZ             = [1, 0]

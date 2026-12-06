@@ -103,18 +103,18 @@ emergent3DCriteriaOk r =
   (r.e3UnitCount == 6) &&
   r.e3Parity3D &&
   r.e3FlagsOk &&
-  isConservedMonoQuad r.e3VacZ.excQuad &&
-  isConservedMonoQuad r.e3TopZ.excQuad &&
-  isConservedMonoQuad r.e3BotZ.excQuad &&
-  (r.e3VacZ.excProbe.probeY == MkProportion 1 2) &&
-  (r.e3VacZ.excProbe.probeSy == 0) &&
-  propLt r.e3TopZ.excProbe.probeX r.e3VacZ.excProbe.probeX &&
-  propGt r.e3TopZ.excProbe.probeY (MkProportion 1 2) &&
-  (r.e3TopZ.excProbe.probeSy /= 0) &&
-  (r.e3BotZ.excProbe.probeX == r.e3TopZ.excProbe.probeX) &&
-  propLt r.e3BotZ.excProbe.probeY (MkProportion 1 2) &&
-  (addProportion r.e3TopZ.excProbe.probeY r.e3BotZ.excProbe.probeY == MkProportion 1 1) &&
-  (r.e3BotZ.excProbe.probeSy == negate r.e3TopZ.excProbe.probeSy)
+  isConservedMonoQuad (erQuad r.e3VacZ) &&
+  isConservedMonoQuad (erQuad r.e3TopZ) &&
+  isConservedMonoQuad (erQuad r.e3BotZ) &&
+  (bpY (erProbe r.e3VacZ) == MkProportion 1 2) &&
+  (bpSy (erProbe r.e3VacZ) == 0) &&
+  propLt (bpX (erProbe r.e3TopZ)) (bpX (erProbe r.e3VacZ)) &&
+  propGt (bpY (erProbe r.e3TopZ)) (MkProportion 1 2) &&
+  (bpSy (erProbe r.e3TopZ) /= 0) &&
+  (bpX (erProbe r.e3BotZ) == bpX (erProbe r.e3TopZ)) &&
+  propLt (bpY (erProbe r.e3BotZ)) (MkProportion 1 2) &&
+  (addProportion (bpY (erProbe r.e3TopZ)) (bpY (erProbe r.e3BotZ)) == MkProportion 1 1) &&
+  (bpSy (erProbe r.e3BotZ) == negate (bpSy (erProbe r.e3TopZ)))
 
 public export
 freezeDynamics :

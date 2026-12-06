@@ -52,10 +52,10 @@ export
 requireNaturalCompletion :
   Has [Exception UniverseErr] e =>
   HorizonObservationReport -> App e HorizonObservationReport
-requireNaturalCompletion rep =
-  case rep.freezeReason of
-    YieldExhausted     => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
-    StepHorizonReached => throw (HorizonFrozenError rep.horizonTime rep.freezeReason rep.cyclesCompleted)
+requireNaturalCompletion rep@(tm, _, cyc, _, rsn) =
+  case rsn of
+    YieldExhausted     => throw (HorizonFrozenError tm rsn cyc)
+    StepHorizonReached => throw (HorizonFrozenError tm rsn cyc)
     NaturalCompletion  => pure rep
 
 export
@@ -109,7 +109,7 @@ runHereditaryHorizonProbe spec crossingPayload = do
                (blackShift validSpec.retroDepth)
                emptyRecBox
                (\zoomed =>
-                  let workPerCycle = (streamPeelWorkRecBox zoomed).workSteps
+                  let workPerCycle = swWorkSteps (streamPeelWorkRecBox zoomed)
                   in observeHorizonFreeze validSpec workPerCycle)
   rep <- app1 $ App1.do
     u0  <- bootHereditary0D
@@ -178,7 +178,7 @@ probeFrozenCycles :
   App (UniverseErr :: e) HorizonObservationReport -> App e (Nat, String)
 probeFrozenCycles act =
   handle act
-    (\rep => pure (rep.cyclesCompleted, "COMPLETED:" ++ show rep))
+    (\rep@(_, _, cyc, _, _) => pure (cyc, "COMPLETED:" ++ show rep))
     (\err => case err of
                HorizonFrozenError tm rsn cyc =>
                  pure (cyc, "CAUGHT " ++ show (HorizonFrozenError tm rsn cyc))
