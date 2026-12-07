@@ -122,15 +122,15 @@ freezeDynamics :
   DynamicsParams ->
   (budget, steps : Nat) ->
   EvolutionState k ->
-  (SolidifiedStream (StaticTime 0 0) 0 (EvolutionState k), Nat)
+  SolidifiedStream (EvolutionState k)
 freezeDynamics ax params budget steps =
-  freezeStateStreamWith 0 (MkGohBound {capacity = 0} budget) steps (stepDynamicsStreamWith ax params)
+  freezeStateStreamWith (MkGohBound budget) steps (stepDynamicsStreamWith ax params)
 
 export
 collectPacedWork : (Nat, Nat) -> Nat -> EvolutionState (Space 2) -> PacedWorkStats
 collectPacedWork (oP, iT) steps st0 =
-  let (relic, skips) = freezeDynamics (spaceBasis {n = 2}) (canonDynamicsParams (ModeFactor oP iT)) 1000000 steps st0
-  in MkPacedWorkStats relic.yieldsConsumed skips (nestedNodeCount (throttleBox relic.relicState))
+  let relic = freezeDynamics (spaceBasis {n = 2}) (canonDynamicsParams (ModeFactor oP iT)) 1000000 steps st0
+  in MkPacedWorkStats (ssYieldsUsed relic) (ssSkipsUsed relic) (nestedNodeCount (throttleBox relic.relicState))
 
 public export
 pacedSkipShare : Nat -> Nat -> Proportion
@@ -149,24 +149,24 @@ check4SweepSkipParity :
   EvolutionState (RecBox BoxInt) ->
   (Bool, Nat, Nat)
 check4SweepSkipParity stA stB =
-  let pSpr      = canonDynamicsParams (ModeFactor 1 4)
-      (_, skA4) = freezeDynamics (spaceBasis {n = 2}) pSpr 100000 4 stA
-      (_, skB4) = freezeDynamics (recBoxBasis 2)    pSpr 100000 4 stB
+  let pSpr = canonDynamicsParams (ModeFactor 1 4)
+      skA4 = ssSkipsUsed (freezeDynamics (spaceBasis {n = 2}) pSpr 100000 4 stA)
+      skB4 = ssSkipsUsed (freezeDynamics (recBoxBasis 2)    pSpr 100000 4 stB)
   in (skB4 == skA4, skA4, skB4)
 
 public export
 runZ12ThrottledRace : (Bool, Nat, Nat, Nat, Nat)
 runZ12ThrottledRace =
-  let (MkAnyGohBound _ gb12, _) = selfBoundOfRecBox (spreadZ 12)
+  let (gb12, _) = selfBoundOfRecBox (spreadZ 12)
       quota  = gb12.boundSteps * 40
       dp8192 = seedBoundDipole (spaceBasis {n = 2}) [4, 5] [4, 6] 8192
       pFast  = { dpLagDiv := 0, dpLinkCoup := 0 } (canonDynamicsParams (ModeFactor 4 1))
       pBrake = canonDynamicsParams (ModeFactor 4 1)
-      (rFast, skFast)   = freezeDynamics (spaceBasis {n = 2}) pFast  quota 25 dp8192
-      (rBrake, skBrake) = freezeDynamics (spaceBasis {n = 2}) pBrake quota 25 dp8192
+      rFast  = freezeDynamics (spaceBasis {n = 2}) pFast  quota 25 dp8192
+      rBrake = freezeDynamics (spaceBasis {n = 2}) pBrake quota 25 dp8192
       ok = (rFast.freezeReason == YieldExhausted) && (rBrake.freezeReason == YieldExhausted) &&
-           (skFast == 0) && (skBrake > 800) && (rBrake.stepsConsumed >= 3 * rFast.stepsConsumed)
-  in (ok, quota, rFast.stepsConsumed, rBrake.stepsConsumed, skBrake)
+           (ssSkipsUsed rFast == 0) && (ssSkipsUsed rBrake > 800) && (ssStepsUsed rBrake >= 3 * ssStepsUsed rFast)
+  in (ok, quota, ssStepsUsed rFast, ssStepsUsed rBrake, ssSkipsUsed rBrake)
 
 public export
 auditCoupledSourceFlow : (Bool, BoxInt, BoxInt)
@@ -174,11 +174,11 @@ auditCoupledSourceFlow =
   let eSrc0 : Configuration
       eSrc0 = wrapRecBox (mkRecBoxCoord [0, 8]) + wrapRecBox (mkRecBoxCoord [0, -4]) + wrapRecBox (mkRecBoxCoord [0, 0])
       stepF = stepCoupledSourceFlow (spaceBasis {n = 2}) (canonDynamicsParams ModeLinear) 50
-      qBud  = MkGohBound {capacity = 0} 10000
-      s1    = (fst (freezeStateStreamWith 0 qBud 1 stepF (neutral, eSrc0))).relicState
-      s2    = (fst (freezeStateStreamWith 0 qBud 1 stepF s1)).relicState
-      s3    = (fst (freezeStateStreamWith 0 qBud 1 stepF s2)).relicState
-      s6    = (fst (freezeStateStreamWith 0 qBud 3 stepF s3)).relicState
+      qBud  = MkGohBound 10000
+      s1    = (freezeStateStreamWith qBud 1 stepF (neutral, eSrc0)).relicState
+      s2    = (freezeStateStreamWith qBud 1 stepF s1).relicState
+      s3    = (freezeStateStreamWith qBud 1 stepF s2).relicState
+      s6    = (freezeStateStreamWith qBud 3 stepF s3).relicState
       qU1   = stateQuadrance (fst s1)
       qU2   = stateQuadrance (fst s2)
       qU3   = stateQuadrance (fst s3)
@@ -194,20 +194,20 @@ auditCoupledSourceFlow =
 public export
 runRelicCycle : (qAmp : BoxInt) -> TopologicalRelic -> (TopologicalRelic, Nat, Nat, BoxInt, Bool)
 runRelicCycle qAmp eSrc =
-  let (MkAnyGohBound _ yBound, sBud) = selfBoundOfRecBox eSrc
+  let (yBound, sBud) = selfBoundOfRecBox eSrc
       bnd    = yBound.boundSteps
-      rCyc   = fst (freezeStateStreamWith 0 (MkGohBound {capacity = 0} (bnd * 25)) (max 4 sBud)
-                                          (stepCoupledSourceFlow (recBoxBasis 2) (canonDynamicsParams ModeLinear) qAmp)
-                                          (neutral, the Configuration (castSupportRecBox eSrc)))
+      rCyc   = freezeStateStreamWith (MkGohBound (bnd * 25)) (max 4 sBud)
+                                     (stepCoupledSourceFlow (recBoxBasis 2) (canonDynamicsParams ModeLinear) qAmp)
+                                     (neutral, the Configuration (castSupportRecBox eSrc))
       uOut   = fst rCyc.relicState
       remSrc = snd rCyc.relicState
       qOut   = stateQuadrance uOut
       nextR  = the TopologicalRelic (castSupportRecBox (packEvolutionStateToRoot emptyRecBox uOut))
-      ok     = (bnd > 0) && (sBud > 0) && (rCyc.stepsConsumed > 0) &&
+      ok     = (bnd > 0) && (sBud > 0) && (ssStepsUsed rCyc > 0) &&
                (qOut > 0) && (fastPeelWorkRecBox remSrc < fastPeelWorkRecBox eSrc) &&
                (stateNetSum uOut == 0) &&
                (rCyc.freezeReason == YieldExhausted || rCyc.freezeReason == StepHorizonReached)
-  in (nextR, bnd, rCyc.stepsConsumed, qOut, ok)
+  in (nextR, bnd, ssStepsUsed rCyc, qOut, ok)
 
 public export
 runRelicChain : Nat -> BoxInt -> TopologicalRelic -> (Bool, Bool, List (Nat, Nat, BoxInt), TopologicalRelic)
@@ -223,7 +223,7 @@ runRelicChain (S rem) qAmp eSrc =
 public export
 seedToFirstRelic : EvolutionState (RecBox BoxInt) -> TopologicalRelic
 seedToFirstRelic seedPure =
-  let (rCyc1, _) = freezeDynamics (recBoxBasis 2) (canonDynamicsParams (ModeFactor 1 4)) 600 5 seedPure
+  let rCyc1 = freezeDynamics (recBoxBasis 2) (canonDynamicsParams (ModeFactor 1 4)) 600 5 seedPure
   in castSupportRecBox (packEvolutionStateToRoot emptyRecBox rCyc1.relicState)
 
 public export
@@ -243,12 +243,12 @@ auditActiveUniversePair =
       seam       = polarityBox (seedEdgeFlux ax2 [0, 0] [1, 0] 1 <+> seedEdgeFlux ax2 [0, 1] [1, 1] 1)
       uA0        = seedEdgeFlux ax2 [0, 0] [1, 0] 200 <+> seedEdgeFlux ax2 [0, 1] [1, 1] 120
       qA0        = stateQuadrance uA0
-      qBud       = MkGohBound {capacity = 0} 10000
+      qBud       = MkGohBound 10000
       stepLin    = stepCoupledUniversePair ax2 (canonDynamicsParams ModeLinear) seam 50
       stepSpr    = stepCoupledUniversePair ax2 (canonDynamicsParams (ModeFactor 1 4)) seam 50
-      (uA3, uB3) = (fst (freezeStateStreamWith 0 qBud 3 stepLin (uA0, neutral))).relicState
-      (uA6, uB6) = (fst (freezeStateStreamWith 0 qBud 3 stepLin (uA3, uB3))).relicState
-      (sA3, sB3) = (fst (freezeStateStreamWith 0 qBud 3 stepSpr (uA0, neutral))).relicState
+      (uA3, uB3) = (freezeStateStreamWith qBud 3 stepLin (uA0, neutral)).relicState
+      (uA6, uB6) = (freezeStateStreamWith qBud 3 stepLin (uA3, uB3)).relicState
+      (sA3, sB3) = (freezeStateStreamWith qBud 3 stepSpr (uA0, neutral)).relicState
       qA3 = stateQuadrance uA3; qB3 = stateQuadrance uB3
       qA6 = stateQuadrance uA6; qB6 = stateQuadrance uB6
       qSA = stateQuadrance sA3; qSB = stateQuadrance sB3
@@ -378,23 +378,25 @@ buildAudit7Report : (Bool, List String)
 buildAudit7Report =
   let ax2     = spaceBasis {n = 2}
       pSpr    = canonDynamicsParams (ModeFactor 1 4)
-      (r0, sk0) = freezeDynamics ax2 pSpr 100000 12 (seedBoundDipole ax2 [0, 0] [0, 0] 1400)
+      r0 = freezeDynamics ax2 pSpr 100000 12 (seedBoundDipole ax2 [0, 0] [0, 0] 1400)
       collapse0Ok =
-        (r0.freezeReason == NaturalCompletion) && (r0.stepsConsumed == 0) &&
-        (r0.yieldsConsumed == 0) && (sk0 == 0) && (stateQuadrance r0.relicState == 0)
+        (r0.freezeReason == NaturalCompletion) && (ssStepsUsed r0 == 0) &&
+        (ssYieldsUsed r0 == 0) && (ssSkipsUsed r0 == 0) && (stateQuadrance r0.relicState == 0)
       seedD1 = seedBoundDipole ax2 [0, 0] [0, 1] 1400
       seedD6 = seedBoundDipole ax2 [0, -3] [0, 3] 1400
-      (r1, sk1) = freezeDynamics ax2 pSpr 100000 12 seedD1
-      (r6, sk6) = freezeDynamics ax2 pSpr 100000 12 seedD6
+      r1     = freezeDynamics ax2 pSpr 100000 12 seedD1
+      r6     = freezeDynamics ax2 pSpr 100000 12 seedD6
+      sk1    = ssSkipsUsed r1
+      sk6    = ssSkipsUsed r6
       thr1   = nestedNodeCount (throttleBox r1.relicState)
       thr6   = nestedNodeCount (throttleBox r6.relicState)
       (par1Ok, sk1A4, sk1B4) = check4SweepSkipParity seedD1 (seedBoundDipole (recBoxBasis 2) [0, 0] [0, 1] 1400)
       (par6Ok, _,     sk6B4) = check4SweepSkipParity seedD6 (seedBoundDipole (recBoxBasis 2) [0, -3] [0, 3] 1400)
       stringBreakOk =
         (stateQuadrance seedD1 == 7840000) && (stateQuadrance seedD6 == 7840000) &&
-        (r1.stepsConsumed == 12) && (r6.stepsConsumed == 12) &&
+        (ssStepsUsed r1 == 12) && (ssStepsUsed r6 == 12) &&
         (sk1 > 0) && (thr1 > 0) && (sk6 == 0) && (thr6 == 0) &&
-        (r6.yieldsConsumed > r1.yieldsConsumed) &&
+        (ssYieldsUsed r6 > ssYieldsUsed r1) &&
         par1Ok && (sk1B4 > 0) && par6Ok && (sk6B4 == 0) &&
         (stateQuadrance r1.relicState <= stateQuadrance seedD1) &&
         (stateQuadrance r6.relicState <= stateQuadrance seedD6) &&
@@ -413,11 +415,11 @@ buildAudit7Report =
         [ "----------------------------------------------------------------"
         , "[Audit 7] Delayed Annihilation, String-Breaking Threshold & GohBound Lifetime"
         , "  * 7-A Coincident d=0 Vacuum Collapse: ok=" ++ show collapse0Ok ++
-          " (reason=" ++ show r0.freezeReason ++ ", steps=" ++ show r0.stepsConsumed ++
-          ", yields=" ++ show r0.yieldsConsumed ++ ", Q=" ++ show (stateQuadrance r0.relicState) ++ ")"
+          " (reason=" ++ show r0.freezeReason ++ ", steps=" ++ show (ssStepsUsed r0) ++
+          ", yields=" ++ show (ssYieldsUsed r0) ++ ", Q=" ++ show (stateQuadrance r0.relicState) ++ ")"
         , "  * 7-B Pair-Separation / String-Breaking Threshold (amp=1400, Q0=7840000, 12 sweeps): ok=" ++ show stringBreakOk
-        , "    - d=1 bound  ([0,0]/[0,1]) : yields=" ++ show r1.yieldsConsumed ++ ", skips=" ++ show sk1 ++ ", thrNodes=" ++ show thr1
-        , "    - d=6 broken ([0,-3]/[0,3]): yields=" ++ show r6.yieldsConsumed ++ ", skips=" ++ show sk6 ++ ", thrNodes=" ++ show thr6
+        , "    - d=1 bound  ([0,0]/[0,1]) : yields=" ++ show (ssYieldsUsed r1) ++ ", skips=" ++ show sk1 ++ ", thrNodes=" ++ show thr1
+        , "    - d=6 broken ([0,-3]/[0,3]): yields=" ++ show (ssYieldsUsed r6) ++ ", skips=" ++ show sk6 ++ ", thrNodes=" ++ show thr6
         , "    - Hereditary 4-sweep parity: d=1 skips=" ++ show sk1B4 ++ " (flat=" ++ show sk1A4 ++ "), d=6 skips=" ++ show sk6B4
         , "  * 7-C Obstructed vs Unobstructed Core Residence & GohBound Lifetime: ok=" ++ show lifetimeOk
         , "    - Core>=75% sweeps (amp=4096, 20 sweeps): linear=" ++ show tauLin ++ " (fin=" ++ show finLin ++ ") vs obstructed=" ++ show tauTrap ++ " (fin=" ++ show finTrap ++ ")"
@@ -457,30 +459,33 @@ buildAudit8Report =
       ks       = the (List SignedCoord) [0, 1, 2, 3, 4, 5, 6, 7]
       symBath  = foldl (<+>) (the (EvolutionState (Space 2)) neutral) (map (\k => bathPair k <+> negM (bathPair k)) ks)
       skewBath = symBath <+> bathPair 7
-      (rSymB, _)    = freezeDynamics ax2 pSpr 100000 12 symBath
-      (rSkB, skSkB) = freezeDynamics ax2 pSpr 100000 12 skewBath
+      rSymB = freezeDynamics ax2 pSpr 100000 12 symBath
+      rSkB  = freezeDynamics ax2 pSpr 100000 12 skewBath
+      skSkB = ssSkipsUsed rSkB
       (parSkOk, _, skSkB4) = check4SweepSkipParity skewBath (seedBoundDipole (recBoxBasis 2) [7, 0] [7, 1] 2048)
-      (rSkB4, _)           = freezeDynamics (recBoxBasis 2) pSpr 100000 4 (seedBoundDipole (recBoxBasis 2) [7, 0] [7, 1] 2048)
+      rSkB4                = freezeDynamics (recBoxBasis 2) pSpr 100000 4 (seedBoundDipole (recBoxBasis 2) [7, 0] [7, 1] 2048)
       relicSk              = the TopologicalRelic (castSupportRecBox (packEvolutionStateToRoot emptyRecBox rSkB4.relicState))
       cpBathOk =
         (classifyFlatClose symBath == CleanVacuumCollapse) &&
-        (rSymB.freezeReason == NaturalCompletion) && (rSymB.stepsConsumed == 0) &&
+        (rSymB.freezeReason == NaturalCompletion) && (ssStepsUsed rSymB == 0) &&
         (stateQuadrance symBath == 0) &&
         (classifyFlatClose rSkB.relicState /= CleanVacuumCollapse) &&
-        (rSkB.stepsConsumed == 12) && (skSkB > 0) && (stateQuadrance rSkB.relicState > 0) &&
+        (ssStepsUsed rSkB == 12) && (skSkB > 0) && (stateQuadrance rSkB.relicState > 0) &&
         (stateNetSum rSkB.relicState == 0) &&
         parSkOk && (skSkB4 > 0) && (relicSk /= emptyRecBox)
 
       -- 8-A-2: Equal-Q0 topology lifetime comparison (1 concentrated edge amp=2000 vs 4-edge loop amp=1000, Q0=4,000,000)
       edge2000 = seedEdgeFlux ax2 [0, 0] [1, 0] 2000
       loop1000 = seedFluxPlaquette ax2 0 0 1000
-      (rEdge, skEdge) = freezeDynamics ax2 pSpr 100000 12 edge2000
-      (rLoop, skLoop) = freezeDynamics ax2 pSpr 100000 12 loop1000
+      rEdge   = freezeDynamics ax2 pSpr 100000 12 edge2000
+      rLoop   = freezeDynamics ax2 pSpr 100000 12 loop1000
+      skEdge  = ssSkipsUsed rEdge
+      skLoop  = ssSkipsUsed rLoop
       thrLoop = nestedNodeCount (throttleBox rLoop.relicState)
       topoQuadOk =
         (stateQuadrance edge2000 == 4000000) && (stateQuadrance loop1000 == 4000000) &&
         (skEdge > 0) && (skLoop == 0) && (thrLoop == 0) &&
-        (rLoop.yieldsConsumed < rEdge.yieldsConsumed) &&
+        (ssYieldsUsed rLoop < ssYieldsUsed rEdge) &&
         (stateNetSum rEdge.relicState == 0) &&
         (stateNetSum rLoop.relicState == 0)
 
@@ -490,16 +495,19 @@ buildAudit8Report =
       vAnn  = vL <+> negM vL
       vSame = vL <+> vR
       vOpp  = vL <+> negM vR
-      (rAnn, skAnn)   = freezeDynamics ax2 pSpr 100000 12 vAnn
-      (rSame, skSame) = freezeDynamics ax2 pSpr 100000 12 vSame
-      (rOpp, skOpp)   = freezeDynamics ax2 pSpr 100000 12 vOpp
+      rAnn    = freezeDynamics ax2 pSpr 100000 12 vAnn
+      rSame   = freezeDynamics ax2 pSpr 100000 12 vSame
+      rOpp    = freezeDynamics ax2 pSpr 100000 12 vOpp
+      skAnn   = ssSkipsUsed rAnn
+      skSame  = ssSkipsUsed rSame
+      skOpp   = ssSkipsUsed rOpp
       thrOpp  = nestedNodeCount (throttleBox rOpp.relicState)
       vLB = seedFluxPlaquette (recBoxBasis 2) 0 0 1050
       vRB = seedFluxPlaquette (recBoxBasis 2) 1 0 1050
       (parSameOk, _, skSameB4) = check4SweepSkipParity vSame (vLB <+> vRB)
       (parOppOk,  _, skOppB4)  = check4SweepSkipParity vOpp  (vLB <+> negM vRB)
       plaqCollisionOk =
-        (rAnn.freezeReason == NaturalCompletion) && (rAnn.stepsConsumed == 0) && (skAnn == 0) && (stateQuadrance rAnn.relicState == 0) &&
+        (rAnn.freezeReason == NaturalCompletion) && (ssStepsUsed rAnn == 0) && (skAnn == 0) && (stateQuadrance rAnn.relicState == 0) &&
         (nestedNodeCount (polarityBox vSame) == 12) && (stateQuadrance vSame == 6615000) &&
         (nestedNodeCount (polarityBox vOpp) == 14) && (stateQuadrance vOpp == 11025000) &&
         (skOpp >= 3 * skSame) && (thrOpp > 0) &&
@@ -507,21 +515,21 @@ buildAudit8Report =
 
       -- 8-B: Direct falsification of pasted chat claims (`False` = claim refuted by codebase)
       dp1400 = seedBoundDipole ax2 [0, 0] [0, 1] 1400
-      (rZero, _) = freezeDynamics ax2 pSpr 0   12 dp1400
-      (rExh,  _) = freezeDynamics ax2 pSpr 600 20 dp1400
+      rZero  = freezeDynamics ax2 pSpr 0   12 dp1400
+      rExh   = freezeDynamics ax2 pSpr 600 20 dp1400
       chatClaimZeroBoundVanishesSpace =
         (classifyFlatClose rZero.relicState == CleanVacuumCollapse) ||
         (classifyFlatClose rExh.relicState == CleanVacuumCollapse)
 
       rootDp = packEvolutionStateToRoot emptyRecBox (seedBoundDipole (recBoxBasis 2) [0, 0] [0, 1] 1400)
       rawMinusNormalGap   = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
-      (MkAnyGohBound _ unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
+      (unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
       chatClaimRawNormalGapNonZero =
         (rawMinusNormalGap > 0) ||
         ((rawMinusNormalGap == 0) == (rootDp == emptyRecBox)) ||
         (unsplitBound.boundSteps == 0)
 
-      (r20, _) = freezeDynamics ax2 pSpr 100000 20 dp1400
+      r20 = freezeDynamics ax2 pSpr 100000 20 dp1400
       chatClaimDipoleSettlesToVacuum =
         (r20.freezeReason == NaturalCompletion) ||
         (stateQuadrance r20.relicState * 2 < stateQuadrance dp1400)
@@ -530,8 +538,8 @@ buildAudit8Report =
         not chatClaimZeroBoundVanishesSpace &&
         not chatClaimRawNormalGapNonZero &&
         not chatClaimDipoleSettlesToVacuum &&
-        (rZero.freezeReason == YieldExhausted) && (rZero.remainingYield.boundSteps == 0) && (stateQuadrance rZero.relicState == 7840000) &&
-        (rExh.freezeReason == YieldExhausted) && (rExh.stepsConsumed > 0) && (stateQuadrance rExh.relicState > 0) &&
+        (rZero.freezeReason == YieldExhausted) && ((ssRemYield rZero).boundSteps == 0) && (stateQuadrance rZero.relicState == 7840000) &&
+        (rExh.freezeReason == YieldExhausted) && (ssStepsUsed rExh > 0) && (stateQuadrance rExh.relicState > 0) &&
         (r20.freezeReason == StepHorizonReached) && (stateQuadrance r20.relicState * 100 >= stateQuadrance dp1400 * 90)
 
       pass = cpBathOk && topoQuadOk && plaqCollisionOk && falsifyOk
@@ -539,11 +547,11 @@ buildAudit8Report =
         [ "----------------------------------------------------------------"
         , "[Audit 8] Dynamical Physics Benchmarks & Falsification of Chat Claims"
         , "  * 8-A-1 1-in-8 CP-Like Skew Bath (amp=2048): ok=" ++ show cpBathOk ++
-          " (symSteps=" ++ show rSymB.stepsConsumed ++ ", skewSkips=" ++ show skSkB ++
+          " (symSteps=" ++ show (ssStepsUsed rSymB) ++ ", skewSkips=" ++ show skSkB ++
           ", skewQ=" ++ show (stateQuadrance rSkB.relicState) ++ ", paritySkips=" ++ show skSkB4 ++ ")"
         , "  * 8-A-2 Equal-Q0 Topology Comparison (Q0=4000000, 12 sweeps): ok=" ++ show topoQuadOk ++
-          " (edgeSkips=" ++ show skEdge ++ ", edgeYields=" ++ show rEdge.yieldsConsumed ++
-          " vs loopSkips=" ++ show skLoop ++ ", loopYields=" ++ show rLoop.yieldsConsumed ++ ")"
+          " (edgeSkips=" ++ show skEdge ++ ", edgeYields=" ++ show (ssYieldsUsed rEdge) ++
+          " vs loopSkips=" ++ show skLoop ++ ", loopYields=" ++ show (ssYieldsUsed rLoop) ++ ")"
         , "  * 8-A-3 Vortex Plaquette Collisions (amp=1050): ok=" ++ show plaqCollisionOk ++
           " (d0Q=" ++ show (stateQuadrance rAnn.relicState) ++
           ", same[edges=" ++ show (nestedNodeCount (polarityBox vSame)) ++ ",skips=" ++ show skSame ++ ",pB4=" ++ show skSameB4 ++ "]" ++

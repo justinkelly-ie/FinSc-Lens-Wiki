@@ -153,13 +153,29 @@ runAudit1 = do
                          (runFlatHorizonProbe (MkHorizonSpec OpenFuture 0 10))
                          (\case InvalidHorizonSpecError _ => True; _ => False)
 
-  let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon
+  let specTxt = encodeZoomSpec (blackShift 2) (redShift 1) protonRecBox
+  zoomSpecOk <- handle (the (App (UniverseErr :: e) Bool)
+                            (do ((sS, tS), unzoomed, zoomed) <- loadZoomSpec specTxt
+                                pure ((sS == blackShift 2) &&
+                                      (tS == redShift 1) &&
+                                      (unzoomed == protonRecBox) &&
+                                      (zoomed == applyZoom sS tS protonRecBox) &&
+                                      (invertZoom sS tS zoomed == protonRecBox))))
+                       pure
+                       (\_ => pure False)
+
+  caughtBadZoomSpec <- catchUniverseErr
+                         (loadZoomSpec protonSettingText)
+                         (\case InvalidMultisetTextError _ => True; _ => False)
+
+  let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon && zoomSpecOk && caughtBadZoomSpec
   let lines = [ h
               , t
               , "  * Coincident 0D collapse (Flat vs Hereditary): " ++ renderRes outA ++ " | " ++ renderRes outB
               , "  * Boundary Dec guard caught InvalidMultisetTextError : " ++ show caughtBadText
               , "  * Boundary Zero-Sum guard caught UnbalancedSplitError : " ++ show caughtUnbalanced
               , "  * Boundary Horizon Dec guard caught InvalidHorizonSpecError: " ++ show caughtOpenHorizon
+              , "  * Boundary Zoom-Spec codec round-trip & malformed rejection: " ++ show (zoomSpecOk && caughtBadZoomSpec)
               , "  -> Audit 1 pass=" ++ show pass
               ]
   traverse_ putStrLn lines
