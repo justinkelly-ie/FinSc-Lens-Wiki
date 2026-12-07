@@ -6,7 +6,7 @@ brief   = "FinSc-Lens-Wiki: Sterling Definitions, Literate Horizon Specs & Multi
 depends = base >= 0.8.0
         , linear
         , finsc-box
-        , finsc-space
+        , finsc-spacetime
         , finsc-lens
 
 modules = Wiki.LensSterlingSpec

@@ -1,13 +1,14 @@
 # Sterling Definitions in `FinSc-Lens`
 
-`FinSc-Lens` is the **Layer 3** external observer library built over `FinSc-Box` and `FinSc-Space`. It provides non-perturbing horizon cutoffs (`HorizonSpec`), boundary `Dec` validation exceptions (`UniverseErr`), closed universe freeze classifications (`CloseOutcome`), quenched unsigned support skeletons (`TopologicalRelic`), and exact division-free projective/moment/rotor readouts (`ExcitationReport`, `SelfTrapReport`, `TwoBodyReport`, `CausalLightConeReport`, `AnisotropicStressReport`) with zero raw `Integer` or percentage-truncation shims.
+`FinSc-Lens` is the **Layer 3** external observer library built over `FinSc-Box` and `FinSc-SpaceTime`. It provides non-perturbing `ExternalLens`es, horizon cutoffs (`HorizonSpec`), boundary `Dec` validation exceptions (`UniverseErr`), closed universe freeze classifications (`CloseOutcome`), quenched unsigned support skeletons (`TopologicalRelic`), and exact division-free projective/moment/rotor readouts (`ExcitationReport`, `SelfTrapReport`, `TwoBodyReport`, `CausalLightConeReport`, `AnisotropicStressReport`) with zero raw `Integer` or percentage-truncation shims.
 
 ```idris
 module Wiki.LensSterlingSpec
 
 import FinScBox
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
+import FinScLens.Lenses
 import FinScLens.Horizons
 import FinScLens.Measurements
 import FinScLens.Lab
@@ -38,6 +39,7 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `StepTel`                  | `FinScLens.Lab` — `(BoxInt, Nat, Bool)`                                                                                                   | **Yes**              | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** tuple `Eq StepTel` & `Show`.                                                                           |
 | `EndAudit k`               | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)`                                            | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`.          |
 | `BlackBoxLab e box k`      | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labObserve, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`.                                                      |
+| `ExternalLens c src out`   | `FinScLens.Lenses` — `(focus, spaceShift, timeShift, project)`                                                                            | **No (Procedure)**     | Bundles passive focus/projection functions and `(spaceShift, timeShift)` zoom coordinates; `observeLinearWith` / `observeClosedLens` emit `PureObservation`.                       |
 
 ## Compile-Time `QTT 0` Sterling Verification
 
@@ -94,4 +96,12 @@ public export
       not (isValidSelfTrapReport (qOk, MkProportion 3 2, 1)) &&
       not (isValidExcitationReport (prOk, qBad, 1))) = True
 prfLensSterlingSuite = Refl
+
+public export
+0 prfLensZoomNonPerturbing :
+  FinScLens.Lenses.applyExternalLens
+    (FinScLens.Lenses.zoomedRecBoxLens (blackShift 1) FinScBox.RecBox.emptyRecBox (\m => m))
+    FinScBox.RecBox.sampleUnitPairRecBox
+  = zoomSpace (blackShift 1) FinScBox.RecBox.sampleUnitPairRecBox
+prfLensZoomNonPerturbing = prfExternalLensSpaceZoomMatches
 ```

@@ -6,10 +6,7 @@ import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
 import FinScBox.RecBox
-import FinScBox.TimeStream
-import FinScBox.SpreadPoly
-import FinScBox.Lenses
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 
 %default total

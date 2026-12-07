@@ -7,11 +7,10 @@ import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
 import FinScBox.RecBox
-import FinScBox.TimeStream
-import FinScBox.SpreadPoly
+import FinScBox.PolyNumber
 import FinScBox.Views
 import FinScBox.QuadraticExchange
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 import Wiki.LensLoadAudits
 

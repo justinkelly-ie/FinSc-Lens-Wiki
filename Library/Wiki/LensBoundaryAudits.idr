@@ -6,13 +6,9 @@ import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
 import FinScBox.RecBox
-import FinScBox.TimeStream
-import FinScBox.SpreadPoly
 import FinScBox.Views
-import FinScBox.Lenses
 import FinScBox.MultisetCodec
-import FinScBox.BlackRedZoom
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 
 %default total

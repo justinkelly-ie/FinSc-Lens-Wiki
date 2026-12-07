@@ -10,13 +10,11 @@ import FinScBox.Interfaces [Interfaces](../../../FinSc-Box-Wiki/Library/Wiki/Int
 
 import FinScBox.Box [Box](../../../FinSc-Box-Wiki/Library/Wiki/Box.md)
 
-import FinScBox.HereditaryMSe t[RecBox](../../../FinSc-Box-Wiki/Library/Wiki/RecBox.md)
+import FinScBox.RecBox [RecBox](../../../FinSc-Box-Wiki/Library/Wiki/RecBox.md)
 
-import FinScBox.Lenses [Lenses](../../../FinSc-Box-Wiki/Library/Wiki/Lenses.md)
+import FinScSpaceTime [FinSc-SpaceTime](../../../FinSc-SpaceTime-Wiki/Library/Wiki/FinSc-SpaceTime.md)
 
-import FinScBox.BlackRedZoom [BlackRedZoom](../../../FinSc-Box-Wiki/Library/Wiki/BlackRedZoom.md)
-
-import FinScSpace [FinSc-Space](../../../FinSc-Space-Wiki/Library/Wiki/FinSc-Space.md)
+import FinScLens.Lenses [Lenses](Lenses.md)
 
 import FinScLens.Horizons [Horizons](Horizons.md)
 

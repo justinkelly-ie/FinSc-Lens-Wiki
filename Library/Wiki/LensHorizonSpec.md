@@ -6,7 +6,7 @@
 module Wiki.LensHorizonSpec
 
 import FinScBox
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 import FinScLens.Horizons
 import FinScLens.Measurements

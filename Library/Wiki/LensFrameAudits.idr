@@ -6,17 +6,14 @@ import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
 import FinScBox.RecBox
-import FinScBox.TimeStream
-import FinScBox.SpreadPoly
-import FinScBox.Lenses
-import FinScSpace
+import FinScSpaceTime
 import FinScLens
 
 %default total
 
 --------------------------------------------------------------------------------
 -- LIVE LAYER 3 FRAME-COVARIANT OBSERVATION & DEFLECTION SPREAD EXPERIMENTS
--- (Static Layer 2 Chromogeometry & Rotor tests live in FinSc-Space-Wiki.)
+-- (Static Layer 2 Chromogeometry & Rotor tests live in FinSc-SpaceTime-Wiki.)
 --------------------------------------------------------------------------------
 
 ||| Canonical external observer frame `(2, (1, -1, 2))` (`N_blue = 4 + 1 + 1 + 4 = 10`).

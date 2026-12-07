@@ -8,10 +8,10 @@ type = "local"
 path = "../FinSc-Box"
 ipkg = "finsc-box.ipkg"
 
-[custom.all.finsc-space]
+[custom.all.finsc-spacetime]
 type = "local"
-path = "../FinSc-Space"
-ipkg = "finsc-space.ipkg"
+path = "../FinSc-SpaceTime"
+ipkg = "finsc-spacetime.ipkg"
 
 [custom.all.finsc-lens]
 type = "local"
