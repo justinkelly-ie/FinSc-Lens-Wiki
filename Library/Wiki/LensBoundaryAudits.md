@@ -7,6 +7,7 @@ import Control.App.Console
 import FinScBox.BoxInt
 import FinScBox.Interfaces
 import FinScBox.Box
+import FinScBox.NestedBox
 import FinScBox.RecBox
 import FinScBox.Views
 import FinScBox.MultisetCodec
