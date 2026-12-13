@@ -3,11 +3,7 @@ module Wiki.LensFrameAudits
 
 import Control.App
 import Control.App.Console
-import FinScBox.BoxInt
-import FinScBox.Interfaces
-import FinScBox.Box
-import FinScBox.NestedBox
-import FinScBox.RecBox
+import FinScBox
 import FinScSpaceTime
 import FinScLens
 

@@ -4,13 +4,7 @@ module Wiki.LensBoundaryAudits
 
 import Control.App
 import Control.App.Console
-import FinScBox.BoxInt
-import FinScBox.Interfaces
-import FinScBox.Box
-import FinScBox.NestedBox
-import FinScBox.RecBox
-import FinScBox.Views
-import FinScBox.MultisetCodec
+import FinScBox
 import FinScSpaceTime
 import FinScLens
 
@@ -171,7 +165,16 @@ runAudit1 = do
                          (loadZoomSpec protonSettingText)
                          (\case InvalidMultisetTextError _ => True; _ => False)
 
-  let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon && zoomSpecOk && caughtBadZoomSpec
+  let flatSeed = seedBoundDipole (spaceBasis {n = 2}) [0, 0] [0, 1] 10
+      flatTxt  = closeOutcomeText (classifyFlatCloseWith (spaceBasis {n = 2}) flatSeed)
+  flatSpecOk <- handle (the (App (UniverseErr :: e) Bool)
+                            (do Element root _ <- validateAndDecodeSetting flatTxt
+                                let st = rootEvolutionState root
+                                pure ((stateQuadrance st == 400) && (stateNetSum st == 0))))
+                       pure
+                       (\_ => pure False)
+
+  let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon && zoomSpecOk && caughtBadZoomSpec && flatSpecOk
   let lines = [ h
               , t
               , "  * Coincident 0D collapse (Flat vs Hereditary): " ++ renderRes outA ++ " | " ++ renderRes outB
@@ -179,6 +182,7 @@ runAudit1 = do
               , "  * Boundary Zero-Sum guard caught UnbalancedSplitError : " ++ show caughtUnbalanced
               , "  * Boundary Horizon Dec guard caught InvalidHorizonSpecError: " ++ show caughtOpenHorizon
               , "  * Boundary Zoom-Spec codec round-trip & malformed rejection: " ++ show (zoomSpecOk && caughtBadZoomSpec)
+              , "  * Boundary Model-A canonical close spec round-trip: " ++ show flatSpecOk
               , "  -> Audit 1 pass=" ++ show pass
               ]
   traverse_ putStrLn lines

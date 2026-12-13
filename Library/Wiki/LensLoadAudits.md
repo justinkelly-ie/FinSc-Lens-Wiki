@@ -3,11 +3,7 @@ module Wiki.LensLoadAudits
 
 import Control.App
 import Control.App.Console
-import FinScBox.BoxInt
-import FinScBox.Interfaces
-import FinScBox.Box
-import FinScBox.NestedBox
-import FinScBox.RecBox
+import FinScBox
 import FinScSpaceTime
 import FinScLens
 
@@ -382,18 +378,18 @@ mkAudit4and5Lines cA par okA pass =
   [ "----------------------------------------------------------------"
   , "[Audit 4] Causal 1-Hop Interaction Load, 2-Body, Light-Cone & Anisotropic Quadrupole"
   , "  * 4A Self-Trapping (+4096/-4096 at (0,0)/(0,1), 20 sweeps):"
-  , "    - Linear Dispersion  (A) -> " ++ show cA.lcLin
-  , "    - Self-Trapped Core  (A) -> " ++ show cA.lcTrap
+  , "    - Linear Dispersion  (A) -> " ++ showSelfTrapReport cA.lcLin
+  , "    - Self-Trapped Core  (A) -> " ++ showSelfTrapReport cA.lcTrap
   , "  * 4B Zero-Warmup Causal 1-Hop Load Deflection (18 sweeps, decay 7/32, c=1):"
-  , "    - Vacuum Control     (A) -> " ++ show cA.lcVac
-  , "    - Top Dipole(4,5)    (A) -> " ++ show cA.lcTop
-  , "    - Bot Dipole(4,-4)   (A) -> " ++ show cA.lcBot
+  , "    - Vacuum Control     (A) -> " ++ showExcitationReport cA.lcVac
+  , "    - Top Dipole(4,5)    (A) -> " ++ showExcitationReport cA.lcTop
+  , "    - Bot Dipole(4,-4)   (A) -> " ++ showExcitationReport cA.lcBot
   , "  * 4D Equal-Quadrance 2-Body Mutual Deflection (Two amp=2048 pulses, 16 sweeps):"
-  , "    - Equal-Pulse Pair   (A) -> " ++ show cA.lcTwoBody
+  , "    - Equal-Pulse Pair   (A) -> " ++ showTwoBodyReport cA.lcTwoBody
   , "  * 4E Causal Light-Cone Proof (Spacelike Exact t=2 -> Deflection t=18):"
-  , "    - Light Cone Check   (A) -> " ++ show cA.lcLightCone
+  , "    - Light Cone Check   (A) -> " ++ showCausalLightConeReport cA.lcLightCone
   , "  * 4F Symmetric LoadBox Anisotropic Stress & Quadrupole Polarization:"
-  , "    - Anisotropic Stress (A) -> " ++ show cA.lcAniso
+  , "    - Anisotropic Stress (A) -> " ++ showAnisotropicStressReport cA.lcAniso
   , "  * Criteria Check (Canonical ModeSpread 4A/4B/4D/4E/4F): okA=" ++ show okA
   , "----------------------------------------------------------------"
   , "[Audit 5] Model A (`ClosedBox (Space 2)`) == Model B (`ClosedBox Configuration`) Parity Matrix (4-Sweep)"
