@@ -1,3 +1,5 @@
+```idris
+
 module Wiki.LensBoundaryAudits
 
 import Control.App
@@ -279,3 +281,4 @@ runAudit3 = do
               ]
   traverse_ putStrLn lines
   pure (pass, lines)
+```

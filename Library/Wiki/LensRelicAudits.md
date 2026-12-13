@@ -1,3 +1,4 @@
+```idris
 module Wiki.LensRelicAudits
 
 import Control.App
@@ -261,7 +262,7 @@ auditActiveUniversePair =
             (stateNetSum sB3 == 0)
   in (ok, qA3, qB3, qA6, qB6)
 
-public export
+export
 auditGohSpreadPoly : (Bool, List String)
 auditGohSpreadPoly =
   let psi     = gohPsiFactor
@@ -323,7 +324,7 @@ auditGohSpreadPoly =
         ]
   in (gohOk, lines)
 
-public export
+export
 buildAudit6Report : LoadCoreMetrics -> Emergent3DReport -> (Bool, List String)
 buildAudit6Report pCan e3D =
   let (gohOk, gohLines) = auditGohSpreadPoly
@@ -373,7 +374,7 @@ countCoreResidenceSweeps (S rem) params st =
       (k, fin) = countCoreResidenceSweeps rem params st1
   in (if propGe cShare (MkProportion 3 4) then S k else k, fin)
 
-public export
+export
 buildAudit7Report : (Bool, List String)
 buildAudit7Report =
   let ax2     = spaceBasis {n = 2}
@@ -448,7 +449,7 @@ seedFluxPlaquette ax x y amp =
   seedEdgeFlux ax [x, y + 1] [x + 1, y + 1] (negate amp) <+>
   seedEdgeFlux ax [x, y]     [x, y + 1]     (negate amp)
 
-public export
+export
 buildAudit8Report : (Bool, List String)
 buildAudit8Report =
   let ax2   = spaceBasis {n = 2}
@@ -576,3 +577,4 @@ runAudit8 = do
   let res = buildAudit8Report
   traverse_ putStrLn (snd res)
   pure res
+```

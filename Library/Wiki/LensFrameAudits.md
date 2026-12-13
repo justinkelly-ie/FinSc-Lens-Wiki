@@ -1,3 +1,4 @@
+```idris
 module Wiki.LensFrameAudits
 
 import Control.App
@@ -153,3 +154,4 @@ runReggeCurvatureAudit = do
         ]
   traverse_ putStrLn lines
   pure (pass, lines)
+```

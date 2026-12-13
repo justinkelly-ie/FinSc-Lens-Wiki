@@ -1,3 +1,4 @@
+```idris
 module Wiki.LensLoadAudits
 
 import Control.App
@@ -431,3 +432,4 @@ runAudit4and5 = do
   let res = buildAudit4and5Report cA par
   traverse_ putStrLn (snd res)
   pure (fst res, snd res, cA)
+```
