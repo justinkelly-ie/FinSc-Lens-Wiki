@@ -272,11 +272,11 @@ auditGohSpreadPoly =
       z6 = spreadZ 6; z8 = spreadZ 8; z9 = spreadZ 9; z10 = spreadZ 10; z12 = spreadZ 12
       compOk = all (\(p, q, r) => evalPolyAt p q == r)
         [(z2, z2, z4), (z2, z3, z6), (z3, z2, z6), (z2, z4, z8), (z3, z3, z9), (z2, z5, z10), (z5, z2, z10), (z3, z4, z12), (z4, z3, z12)]
-      MkQuadraticTriple _ b1 r1 = pythPowerTriple 1 (MkBoxInt 28)
-      num28       = 4 * b1 * b1
-      den28       = r1 * r1
-      homogOk     = all (\y => let MkQuadraticTriple _ by _ = pythPowerTriple y (MkBoxInt 28)
-                               in evalHomogPoly y (spreadZ y) num28 den28 == 4 * by * by)
+      MkQuadraticTriple _ b1 r1 = pythPowerTriple 1 gohBaseGenerator
+      numG        = 4 * b1 * b1
+      denG        = r1 * r1
+      homogOk     = all (\y => let MkQuadraticTriple _ by _ = pythPowerTriple y gohBaseGenerator
+                               in evalHomogPoly y (spreadZ y) numG denG == 4 * by * by)
                         (the (List Nat) [1, 2, 3, 4])
       (relicZ6,  yBound6,  yUsed6,  sUsed6,  fReason6)  = freezeGohSpreadStream 6
       (relicZ10, yBound10, yUsed10, sUsed10, fReason10) = freezeGohSpreadStream 10
@@ -295,7 +295,7 @@ auditGohSpreadPoly =
         , "    - Prime Roots & von Mangoldt Spectrum (Psi_3(3)=0, Psi_4(2)=0, Psi_6(1)=0, Psi_{p^k}(0)=p^2, Psi_comp(0)=1): " ++ show rootOk
         , "    - Fibonacci Specialization Z_n(5) == (-1)^(n-1) * 5 * F_n^2 (n=1..6): " ++ show fibOk
         , "    - Semigroup Composition (Z_2 o Z_2 = Z_4, Z_2 o Z_3 = Z_6, Z_2 o Z_5 = Z_10, Z_3 o Z_4 = Z_12): " ++ show compOk
-        , "    - Exact Pythagorean Power Homogenization R_1^(2y) Z_y(4 B_1^2 / R_1^2) == 4 B_y^2 (m=28, y=1..4): " ++ show homogOk
+        , "    - Exact Pythagorean Power Homogenization R_1^(2y) Z_y(4 B_1^2 / R_1^2) == 4 B_y^2 (m=8, y=1..4): " ++ show homogOk
         , "    - Support -> selfBoundOfRecBox -> freezeTimeStreamWith(Z_6 & Z_10): ok=" ++ show frzOk ++
           " (Z_10 yieldBound=" ++ show yBound10 ++ ", yields=" ++ show yUsed10 ++
           ", steps=" ++ show sUsed10 ++ ", skips=6 at d=3,4,6,7,8,9 cost 0 GohBound)"
@@ -498,10 +498,10 @@ audit8A1 =
       rSkB4                = freezeDynamics (recBoxBasis 3) 100000 4 (seedBoundDipole {n = 3} (recBoxBasis 3) [7, 0, 0] [7, 1, 0] 2048)
       relicSk              = the TopologicalRelic (castSupportRecBox (packEvolutionStateToRoot emptyRecBox rSkB4.relicState))
       ok = all id
-             [ classifyFlatClose symBath == CleanVacuumCollapse
+             [ classifyFlatClose ax2 symBath == CleanVacuumCollapse
              , rSymB.freezeReason == NaturalCompletion, ssStepsUsed rSymB == 0
              , stateQuadrance symBath == 0
-             , classifyFlatClose rSkB.relicState /= CleanVacuumCollapse
+             , classifyFlatClose ax2 rSkB.relicState /= CleanVacuumCollapse
              , ssStepsUsed rSkB == 12, skSkB > 0, stateQuadrance rSkB.relicState > 0
              , stateNetSum rSkB.relicState == 0
              , parSkOk, skSkB4 > 0, relicSk /= emptyRecBox
@@ -576,8 +576,8 @@ audit8B =
       rZero  = freezeDynamics ax2 0   12 dp1400
       rExh   = freezeDynamics ax2 600 20 dp1400
       chatClaimZeroBoundVanishesSpace =
-        classifyFlatClose rZero.relicState == CleanVacuumCollapse ||
-        classifyFlatClose rExh.relicState == CleanVacuumCollapse
+        classifyFlatClose ax2 rZero.relicState == CleanVacuumCollapse ||
+        classifyFlatClose ax2 rExh.relicState == CleanVacuumCollapse
       rootDp            = packEvolutionStateToRoot emptyRecBox (seedBoundDipole (recBoxBasis 2) [0, 0] [0, 1] 1400)
       rawMinusNormalGap = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
       (unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
@@ -600,7 +600,7 @@ audit8B =
       lns = [ "  * 8-B Falsification of Pasted Chat Claims (each claim MUST evaluate False): ok=" ++ show ok
             , "    - Claim \"GohBound=0 vanishes space to []\" -> " ++ show chatClaimZeroBoundVanishesSpace ++
               " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.relicState) ++
-              ", Q_exh=" ++ show (stateQuadrance rExh.relicState) ++ ", close=" ++ show (classifyFlatClose rExh.relicState) ++ ")"
+              ", Q_exh=" ++ show (stateQuadrance rExh.relicState) ++ ", close=" ++ show (classifyFlatClose ax2 rExh.relicState) ++ ")"
             , "    - Claim \"GohBound is raw-vs-normal gap; gap=0 => []\" -> " ++ show chatClaimRawNormalGapNonZero ++
               " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (recBoxNodeCount rootDp) ++
               " nodes /= [], unsplit scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"

@@ -14,8 +14,8 @@ import FinScLens
 --------------------------------------------------------------------------------
 
 public export
-staticQuad : EndAudit k -> QuadSummary
-staticQuad ea = mkQuadSummary ea.eaQuad ea.eaQuad ea.eaQuad ea.eaNetSum
+staticQuad : Ord k => EndAudit k -> QuadSummary
+staticQuad ea = mkQuadSummary (eaQuad ea) (eaQuad ea) (eaQuad ea) (eaNetSum ea)
 
 export
 runLabSelfTrap :
@@ -25,8 +25,8 @@ runLabSelfTrap :
   App1 {u = Any} e (SelfTrapReport, (Bool, Bool, Bool))
 runLabSelfTrap lab posA posB = App1.do
   (ea, quad, work, balOk) <- bootInjectAndRunTel lab 20 (seedBoundDipole lab.labBasis posA posB 4096)
-  let coreShare = fieldCoreQuadranceShare lab.labBasis [-1, -1] [1, 2] ea.eaState
-  App1.pure ((quad, coreShare, work), (ea.eaAntiOk, ea.eaSymOk, balOk))
+  let coreShare = fieldCoreQuadranceShare lab.labBasis [-1, -1] [1, 2] (eaState ea)
+  App1.pure ((quad, coreShare, work), (eaAntiOk ea, eaSymOk ea, balOk))
 
 export
 runLabExcitationAxis :
@@ -40,8 +40,8 @@ runLabExcitationAxis :
   App1 {u = Any} e (ExcitationReport, Bool, Bool, Bool)
 runLabExcitationAxis lab axisT steps excSeed extraBg bgState = App1.do
   (ea, quad, work, balOk) <- bootInjectAndRunTel lab steps (extraBg <+> excSeed)
-  let eRep = measureBandAxis lab.labBasis axisT (-3) 4 ea.eaState bgState quad work
-  App1.pure (eRep, balOk, ea.eaAntiOk, ea.eaSymOk)
+  let eRep = measureBandAxis lab.labBasis axisT (-3) 4 (eaState ea) bgState quad work
+  App1.pure (eRep, balOk, eaAntiOk ea, eaSymOk ea)
 
 export
 runBgExcitationAxis :
@@ -54,7 +54,7 @@ runBgExcitationAxis :
   App1 {u = Any} e (ExcitationReport, Bool)
 runBgExcitationAxis lab axisT steps excSeed bgSeed = App1.do
   eaBg <- bootInjectAndRun lab steps bgSeed
-  (rep, bal, anti, sym) <- runLabExcitationAxis lab axisT steps excSeed bgSeed eaBg.eaState
+  (rep, bal, anti, sym) <- runLabExcitationAxis lab axisT steps excSeed bgSeed (eaState eaBg)
   App1.pure (rep, endAuditFlagsOk eaBg && bal && anti && sym)
 
 export
@@ -78,9 +78,9 @@ runLabTwoBody lab bothPulses = App1.do
   let seed = seedDirectedPulse lab.labBasis [0, -3] (FS FZ) 2048 <+>
              (if bothPulses then seedDirectedPulse lab.labBasis [0, 3] (FS FZ) 2048 else neutral)
   (ea, quad, _, balOk) <- bootInjectAndRunTel lab 16 seed
-  let botRep = measureBandAxis lab.labBasis (axisAtom 1) (-100) 0 ea.eaState neutral quad 0
-      topRep = measureBandAxis lab.labBasis (axisAtom 1) 1 100 ea.eaState neutral quad 0
-  App1.pure (botRep, topRep, ea.eaNetSum, (ea.eaAntiOk, ea.eaSymOk, balOk))
+  let botRep = measureBandAxis lab.labBasis (axisAtom 1) (-100) 0 (eaState ea) neutral quad 0
+      topRep = measureBandAxis lab.labBasis (axisAtom 1) 1 100 (eaState ea) neutral quad 0
+  App1.pure (botRep, topRep, eaNetSum ea, (eaAntiOk ea, eaSymOk ea, balOk))
 
 export
 runLabLightCone :
@@ -94,11 +94,11 @@ runLabLightCone lab vRep18 tRep18 = App1.do
   eaVac1 <- bootInjectAndRun lab 1 excSeed
   eaBg1  <- bootInjectAndRun lab 1 dpSeed
   eaDp1  <- bootInjectAndRun lab 1 (dpSeed <+> excSeed)
-  let exactSl = bandsEqualInBox lab.labBasis [-4, -3] [4, 3] eaDp1.eaState eaBg1.eaState eaVac1.eaState
-      balOk   = eaVac1.eaBalOk && eaBg1.eaBalOk && eaDp1.eaBalOk
-      symOk   = eaVac1.eaSymOk && eaBg1.eaSymOk && eaDp1.eaSymOk
-      wVac1   = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 eaVac1.eaState neutral (staticQuad eaVac1) 0
-      wDp1    = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 eaDp1.eaState  eaBg1.eaState (staticQuad eaDp1) 0
+  let exactSl = bandsEqualInBox lab.labBasis [-4, -3] [4, 3] (eaState eaDp1) (eaState eaBg1) (eaState eaVac1)
+      balOk   = eaBalOk eaVac1 && eaBalOk eaBg1 && eaBalOk eaDp1
+      symOk   = eaSymOk eaVac1 && eaSymOk eaBg1 && eaSymOk eaDp1
+      wVac1   = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 (eaState eaVac1) neutral (staticQuad eaVac1) 0
+      wDp1    = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 (eaState eaDp1)  (eaState eaBg1) (staticQuad eaDp1) 0
   App1.pure (( exactSl
              , bpX (erProbe wVac1), erProbe wDp1
              , bpX (erProbe vRep18), erProbe tRep18 ),
@@ -122,14 +122,14 @@ runLabAnisotropicStress lab = App1.do
   eaQV  <- bootInjectAndRun lab 12 (seedEdgeFlux ax [0, 0] [0, 1] 8192)
   eaBgH <- bootInjectAndRun lab 18 (stressSourceState ax True)
   eaBgV <- bootInjectAndRun lab 18 (stressSourceState ax False)
-  (mH, balPH, antiPH, symPH) <- runLabExcitation lab 18 (stressSourceState ax True)  eaBgH.eaState
-  (mV, balPV, antiPV, symPV) <- runLabExcitation lab 18 (stressSourceState ax False) eaBgV.eaState
-  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox eaQH.eaState)
-      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox eaQV.eaState)
-      symOk  = eaQH.eaSymOk && eaQV.eaSymOk && eaBgH.eaSymOk && eaBgV.eaSymOk &&
+  (mH, balPH, antiPH, symPH) <- runLabExcitation lab 18 (stressSourceState ax True)  (eaState eaBgH)
+  (mV, balPV, antiPV, symPV) <- runLabExcitation lab 18 (stressSourceState ax False) (eaState eaBgV)
+  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQH))
+      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQV))
+      symOk  = eaSymOk eaQH && eaSymOk eaQV && eaSymOk eaBgH && eaSymOk eaBgV &&
                antiPH && symPH && antiPV && symPV
-      balOk  = eaQH.eaBalOk && eaQV.eaBalOk && eaBgH.eaBalOk && eaBgV.eaBalOk && balPH && balPV
-      netTot = eaQH.eaNetSum + eaQV.eaNetSum + eaBgH.eaNetSum + eaBgV.eaNetSum + qsNetSum (erQuad mH) + qsNetSum (erQuad mV)
+      balOk  = eaBalOk eaQH && eaBalOk eaQV && eaBalOk eaBgH && eaBalOk eaBgV && balPH && balPV
+      netTot = eaNetSum eaQH + eaNetSum eaQV + eaNetSum eaBgH + eaNetSum eaBgV + qsNetSum (erQuad mH) + qsNetSum (erQuad mV)
   App1.pure (( qH, qV
              , erProbe mH
              , erProbe mV
@@ -193,8 +193,8 @@ runLabCoreSuite lab = App1.do
   eaBgTop <- bootInjectAndRun lab 18 dpTopSeed
   eaBgBot <- bootInjectAndRun lab 18 dpBotSeed
   (vRep, balV, antiV, symV) <- runLabExcitation lab 18 neutral   neutral
-  (tRep, balT, antiT, symT) <- runLabExcitation lab 18 dpTopSeed eaBgTop.eaState
-  (bRep, balB, antiB, symB) <- runLabExcitation lab 18 dpBotSeed eaBgBot.eaState
+  (tRep, balT, antiT, symT) <- runLabExcitation lab 18 dpTopSeed (eaState eaBgTop)
+  (bRep, balB, antiB, symB) <- runLabExcitation lab 18 dpBotSeed (eaState eaBgBot)
   (b2Bot, b2Top, net2B, (anti2B, sym2B, bal2B)) <- runLabTwoBody lab True
   (b1Bot, _,     net1B, (anti1B, sym1B, bal1B)) <- runLabTwoBody lab False
   (coneRep, balLC, symLC) <- runLabLightCone lab vRep tRep
@@ -207,7 +207,7 @@ runLabCoreSuite lab = App1.do
                                   , qsNetSum (fst sepRep), qsNetSum (fst trapRep), asNetSum ]
   let antiAll     = all id [antiSep, antiTrap, antiV, antiT, antiB, anti2B, anti1B]
   let symAll      = all id [symSep, symTrap, symV, symT, symB, sym2B, sym1B, symLC, asSymLoadOk]
-  let balAll      = all id [balSep, balTrap, balV, balT, balB, bal2B, bal1B, balLC, balAS, eaBgTop.eaBalOk, eaBgBot.eaBalOk]
+  let balAll      = all id [balSep, balTrap, balV, balT, balB, bal2B, bal1B, balLC, balAS, eaBalOk eaBgTop, eaBalOk eaBgBot]
   App1.pure (MkLoadCoreMetrics (erWork tRep + snd (snd trapRep)) totalAbsNet antiAll symAll balAll
                                sepRep trapRep vRep tRep bRep tbRep coneRep asRep)
 
@@ -318,8 +318,8 @@ runUniversalParityCheck amp steps = App1.do
               else seedDirectedPulse (recBoxBasis 3) [0, 0, 0] (FS FZ) 512
   eaBgA <- bootInjectAndRun (flatLab {n = 3}) steps dpA
   eaBgB <- bootInjectAndRun (hereditaryLab 3) steps dpB
-  (wA, balA, antiA, symA) <- runLabExcitationAxis (flatLab {n = 3}) (axisAtom 1) steps exA dpA eaBgA.eaState
-  (wB, balB, antiB, symB) <- runLabExcitationAxis (hereditaryLab 3) (axisAtom 1) steps exB dpB eaBgB.eaState
+  (wA, balA, antiA, symA) <- runLabExcitationAxis (flatLab {n = 3}) (axisAtom 1) steps exA dpA (eaState eaBgA)
+  (wB, balB, antiB, symB) <- runLabExcitationAxis (hereditaryLab 3) (axisAtom 1) steps exB dpB (eaState eaBgB)
   let parOk = sameExcitationTrajectory wA wB && (qsNetSum (erQuad wA) == 0) && (qsNetSum (erQuad wB) == 0)
       flgOk = antiA && symA && balA && endAuditFlagsOk eaBgA &&
               antiB && symB && balB && endAuditFlagsOk eaBgB

@@ -52,7 +52,7 @@ checkLensHorizonAndReadoutSuite =
       raw3 = observeStateMoment3D ax3 dp3
       rot3 = observeRotatedMoment3D ax3 blueMetric 2 rotV dp3
       nB   = 4 + metricQuadrance blueMetric rotV
-      ea2  = MkEndAudit dp2 400 True True True 0
+      ea2  = (dp2, True, MkBoxInt 0)
       (v0, ring) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 1 v0 ring neutral
       uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (finSupportBox 3))
@@ -71,15 +71,15 @@ checkLensHorizonAndReadoutSuite =
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
      (metricQuadrance blueMetric rot3 == nB * nB * metricQuadrance blueMetric raw3) &&
-     (closeNetSum (classifyFlatClose dp2) == 0) &&
+     (closeNetSum (classifyFlatClose ax2 dp2) == 0) &&
      isValidEndAudit ea2 &&
      isJust (toSubsetBy isValidEndAudit ea2) &&
      isValidReggeVertexReport rvVac &&
-     (rvVac.rvGramDet == 0) &&
-     (rvVac.rvNormalizedDet == MkProportion 0 1) &&
+     (rvGramDet rvVac == 0) &&
+     (rvNormalizedDet rvVac == MkProportion 0 1) &&
      isValidReggeVertexReport rvUni &&
-     (rvUni.rvGramDet == 0) &&
+     (rvGramDet rvUni == 0) &&
      isValidReggeVertexReport rv4 &&
-     (boxNonZeroCount rv4.rvFaceQuadreas == 4) &&
-     (rv4.rvGramDet == 0)
+     (boxNonZeroCount (rvFaceQuadreas rv4) == 4) &&
+     (rvGramDet rv4 == 0)
 ```

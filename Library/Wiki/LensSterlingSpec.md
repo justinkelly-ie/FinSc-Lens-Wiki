@@ -35,9 +35,9 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `TwoBodyReport`            | `FinScLens.Measurements` — `(BandProbe, BandProbe, BandProbe, BoxInt, QuadSummary)`                                                       | **Yes**              | **Recognition:** `isValidTwoBodyReport` (`isValidBandProbe` + `isValidQuadSummary`). **Equality:** tuple `Eq TwoBodyReport`.                                                       |
 | `CausalLightConeReport`    | `FinScLens.Measurements` — `(Bool, Proportion, BandProbe, Proportion, BandProbe)`                                                         | **Yes**              | **Recognition:** `isValidCausalLightConeReport`. **Equality:** tuple `Eq CausalLightConeReport`.                                                                                   |
 | `AnisotropicStressReport`  | `FinScLens.Measurements` — `(BoxInt, BoxInt, BandProbe, BandProbe, Bool, BoxInt)`                                                         | **Yes**              | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** tuple `Eq AnisotropicStressReport`.                                                                               |
-| `ReggeVertexReport m`      | `FinScLens.Measurements` — face quadreas `Box BoxInt (Fin m)`, denoms, `rvGramDet`, `rvNormalizedDet`    | **Yes**              | **Recognition:** `isValidReggeVertexReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** `Eq (ReggeVertexReport m)` & `Show`.                    |
+| `ReggeVertexReport m`      | `FinScLens.Measurements` — `(Box BoxInt (Fin m), Box BoxInt (Fin m), BoxInt, Proportion)` tuple alias    | **Yes**              | **Recognition:** `isValidReggeVertexReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** inherited tuple `Eq`, `Ord`, and `Show`.      |
 | `StepTel`                  | `FinScLens.Lab` — `(BoxInt, Nat, Bool)`                                                                                                   | **Yes**              | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** tuple `Eq StepTel` & `Show`.                                                                           |
-| `EndAudit k`               | `FinScLens.Lab` — `(eaState : EvolutionState k, eaQuad, eaAntiOk, eaSymOk, eaBalOk, eaNetSum)`                                            | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaQuad == stateQuadrance eaState`, symmetry/balance/neutrality flags). **Equality:** `Eq (EndAudit k)`.          |
+| `EndAudit k`               | `FinScLens.Lab` — `(EvolutionState k, Bool, BoxInt)` tuple alias                                                                          | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, derived `eaQuad`/`eaAntiOk`/`eaSymOk` + `eaBalOk`, `eaNetSum == 0`). **Equality:** inherited tuple `Eq` & `Show`. |
 | `BlackBoxLab e box k`      | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labObserve, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`.                                                      |
 | `ExternalLens c src out`   | `FinScLens.Lenses` — `(focus, spaceShift, timeShift, project)`                                                                            | **No (Procedure)**     | Bundles passive focus/projection functions and `(spaceShift, timeShift)` zoom coordinates; `observeLinearWith` / `observeClosedLens` emit `PureObservation`.                       |
 
@@ -68,8 +68,8 @@ public export
        lcBad  = (True, pOk, prOk, pOk, prBad)
        asOk   = (0, 0, prOk, prOk, True, 0)
        asBad  = (0, 0, prOk, prBad, True, 0)
-       rvOk   = MkReggeVertexReport (fromSeqBox {n = 3} [4, 4, 4]) (fromSeqBox {n = 3} [16, 16, 16]) 0 (MkProportion 0 1)
-       rvBad  = MkReggeVertexReport (fromSeqBox {n = 3} [0, 4, 4]) (fromSeqBox {n = 3} [16, 16, 16]) 0 (MkProportion 0 1)
+       rvOk   = (fromSeqBox {n = 3} [4, 4, 4], fromSeqBox {n = 3} [16, 16, 16], 0, MkProportion 0 1)
+       rvBad  = (fromSeqBox {n = 3} [0, 4, 4], fromSeqBox {n = 3} [16, 16, 16], 0, MkProportion 0 1)
        tel    = (400, 4, True)
    in (hSpec == hSpec) &&
       (hObs == hObs) &&

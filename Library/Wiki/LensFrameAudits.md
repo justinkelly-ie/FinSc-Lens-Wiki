@@ -30,7 +30,7 @@ runLab3DFrame lab steps = App1.do
   let seed = seedBoundDipole lab.labBasis [1, 0, 0] [0, 0, 1] 2048
   (mRot, ea) <- bootInjectObserveAndClose lab steps seed
                   (observeRotatedMoment3D lab.labBasis blueMetric 2 observerVec)
-  App1.pure (mRot, observeStateMoment3D lab.labBasis ea.eaState, ea.eaQuad)
+  App1.pure (mRot, observeStateMoment3D lab.labBasis (eaState ea), eaQuad ea)
 
 ||| Live 2D deflection spread of an 18-sweep directed pulse with and without a top dipole load.
 export
@@ -42,8 +42,8 @@ runDeflectionSpreads = App1.do
   eaVac <- bootInjectAndRun lab 18 pulse
   eaBg  <- bootInjectAndRun lab 18 dpTop
   eaDp  <- bootInjectAndRun lab 18 (dpTop <+> pulse)
-  App1.pure ( measureBandDeflectionSpread lab.labBasis (axisAtom 1) (-3) 4 0 eaVac.eaState neutral
-            , measureBandDeflectionSpread lab.labBasis (axisAtom 1) (-3) 4 0 eaDp.eaState eaBg.eaState )
+  App1.pure ( measureBandDeflectionSpread lab.labBasis (axisAtom 1) (-3) 4 0 (eaState eaVac) neutral
+            , measureBandDeflectionSpread lab.labBasis (axisAtom 1) (-3) 4 0 (eaState eaDp) (eaState eaBg) )
 
 export
 runFrameAudit : Has [Console] e => App e (Bool, List String)
@@ -126,33 +126,33 @@ runReggeCurvatureAudit = do
   repHi3DB  <- app1 (runLabRegge (hereditaryLab 3)  4 dp3DHiB  (\ax => reggeStar3D ax 0 0 0 2))
   repFar3D  <- app1 (runLabRegge (flatLab {n = 3})  4 dp3DHigh starFar)
   repSad3D  <- app1 (runLabRegge (flatLab {n = 3})  4 rim3D    star3D)
-  let flatOk   = isValidReggeVertexReport repVac3D && (repVac3D.rvGramDet == 0) &&
-                 isValidReggeVertexReport repUni3D && (repUni3D.rvGramDet == 0) &&
-                 isValidReggeVertexReport repFar3D && (repFar3D.rvGramDet == 0)
-      pos2DOk  = isValidReggeVertexReport rep2D && (rep2D.rvGramDet > 0) &&
-                 propGt rep2D.rvNormalizedDet (MkProportion 0 1)
+  let flatOk   = isValidReggeVertexReport repVac3D && (rvGramDet repVac3D == 0) &&
+                 isValidReggeVertexReport repUni3D && (rvGramDet repUni3D == 0) &&
+                 isValidReggeVertexReport repFar3D && (rvGramDet repFar3D == 0)
+      pos2DOk  = isValidReggeVertexReport rep2D && (rvGramDet rep2D > 0) &&
+                 propGt (rvNormalizedDet rep2D) (MkProportion 0 1)
       pos3DOk  = isValidReggeVertexReport repLow3D &&
                  isValidReggeVertexReport repHi3DA &&
                  isValidReggeVertexReport repHi3DB &&
-                 (repLow3D.rvGramDet > 0) && (repHi3DA.rvGramDet > 0) && (repHi3DB.rvGramDet > 0) &&
-                 propGt repHi3DA.rvNormalizedDet repLow3D.rvNormalizedDet
+                 (rvGramDet repLow3D > 0) && (rvGramDet repHi3DA > 0) && (rvGramDet repHi3DB > 0) &&
+                 propGt (rvNormalizedDet repHi3DA) (rvNormalizedDet repLow3D)
       parityOk = repHi3DA1 == repHi3DB1
       saddleOk = isValidReggeVertexReport repSad3D &&
-                 (repSad3D.rvGramDet < 0) &&
-                 propLt repSad3D.rvNormalizedDet (MkProportion 0 1)
+                 (rvGramDet repSad3D < 0) &&
+                 propLt (rvNormalizedDet repSad3D) (MkProportion 0 1)
       pass     = flatOk && pos2DOk && pos3DOk && parityOk && saddleOk
       lines    =
         [ "----------------------------------------------------------------"
         , "[Audit 10] Emergent Dynamical Regge Curvature from Blind `loadBox` Pacing"
         , "  * Flatness (vacuum / uniform-load / outside c=1 cone): ok=" ++ show flatOk ++
-          " (vac=" ++ show repVac3D.rvGramDet ++ ", uni=" ++ show repUni3D.rvGramDet ++ ", far=" ++ show repFar3D.rvGramDet ++ ")"
+          " (vac=" ++ show (rvGramDet repVac3D) ++ ", uni=" ++ show (rvGramDet repUni3D) ++ ", far=" ++ show (rvGramDet repFar3D) ++ ")"
         , "  * 2D Dipole Gravity Well (amp=4096, r=1): ok=" ++ show pos2DOk ++
-          " -> det>0=" ++ show (rep2D.rvGramDet > 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport rep2D)
+          " -> det>0=" ++ show (rvGramDet rep2D > 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport rep2D)
         , "  * 3D Dipole Mass Monotonicity (amp=2048 < amp=4096, r=2): ok=" ++ show pos3DOk ++
-          " -> det2048>0=" ++ show (repLow3D.rvGramDet > 0) ++ ", det4096>0=" ++ show (repHi3DA.rvGramDet > 0)
+          " -> det2048>0=" ++ show (rvGramDet repLow3D > 0) ++ ", det4096>0=" ++ show (rvGramDet repHi3DA > 0)
         , "  * 3D Model A (Space 3) == Model B ((RecBox BoxInt)) Parity: ok=" ++ show parityOk
         , "  * 3D Rim-Ring Hyperbolic Saddle (3x amp=1500 at r=2): ok=" ++ show saddleOk ++
-          " -> det<0=" ++ show (repSad3D.rvGramDet < 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport repSad3D)
+          " -> det<0=" ++ show (rvGramDet repSad3D < 0) ++ ", facesOk=" ++ show (isValidReggeVertexReport repSad3D)
         , "  -> Audit 10 (Dynamical Regge Curvature) pass=" ++ show pass
         ]
   traverse_ putStrLn lines

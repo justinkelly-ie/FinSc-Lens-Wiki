@@ -39,7 +39,7 @@ runFlatGuardedSplitBoundary settingTxt wA wB = do
     u0 <- bootFlatWith (spaceBasis {n = 2})
     u1 <- splitFlatFromVacuum p50 p50 wA u0
     closeClosed0D u1
-  pure (classifyFlatClose st)
+  pure (classifyFlatClose (spaceBasis {n = 2}) st)
 
 export
 requireNaturalCompletion :
@@ -166,7 +166,7 @@ runAudit1 = do
                          (\case InvalidMultisetTextError _ => True; _ => False)
 
   let flatSeed = seedBoundDipole (spaceBasis {n = 2}) [0, 0] [0, 1] 10
-      flatTxt  = closeOutcomeText (classifyFlatCloseWith (spaceBasis {n = 2}) flatSeed)
+      flatTxt  = closeOutcomeText (classifyFlatClose (spaceBasis {n = 2}) flatSeed)
   flatSpecOk <- handle (the (App (UniverseErr :: e) Bool)
                             (do Element root _ <- validateAndDecodeSetting flatTxt
                                 let st = rootEvolutionState root
