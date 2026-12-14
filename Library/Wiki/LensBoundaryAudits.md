@@ -210,15 +210,15 @@ stepAndObserveZoom :
   (1 u : ClosedBox () Configuration) ->
   App1 e (Res Bool (\_ => ClosedBox () Configuration))
 stepAndObserveZoom False _ u = App1.do
-  u1 <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
+  u1 <- stepHereditary 2 u
   App1.pure1 (True # u1)
 stepAndObserveZoom True True u = App1.do
-  u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
+  u1   <- stepHereditary 2 u
   obsW <- observeClosedLens (zoomedRecBoxLens (blackShift 1) (redShift 1) (/= emptyRecBox)) u1
   let MkPureObs u2 _ _ = obsW
   App1.pure1 (True # u2)
 stepAndObserveZoom True False u = App1.do
-  u1   <- stepHereditaryWith 2 (canonDynamicsParams (ModeFactor 1 4)) u
+  u1   <- stepHereditary 2 u
   obsS <- observeClosedLens (zoomedRecBoxLens (blackShift 2) emptyRecBox (/= emptyRecBox)) u1
   let MkPureObs u2 sOk _ = obsS
   obsT <- observeClosedLens (zoomedRecBoxLens emptyRecBox (blackShift 1) (/= emptyRecBox)) u2

@@ -53,17 +53,16 @@ checkLensHorizonAndReadoutSuite =
       rot3 = observeRotatedMoment3D ax3 blueMetric 2 rotV dp3
       nB   = 4 + metricQuadrance blueMetric rotV
       ea2  = MkEndAudit dp2 400 True True True 0
-      pSpr = canonDynamicsParams (ModeFactor 1 4)
       (v0, ring) = reggeStar3D ax3 0 0 0 1
-      rvVac = observeReggeVertexStar ax3 pSpr v0 ring neutral
+      rvVac = observeReggeVertexStar ax3 1 v0 ring neutral
       uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (finSupportBox 3))
-      rvUni = observeReggeVertexStar ax3 pSpr v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
+      rvUni = observeReggeVertexStar ax3 1 v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
       spoke4 : Fin 4 -> Space 2
       spoke4 FZ             = [1, 0]
       spoke4 (FS FZ)        = [0, 1]
       spoke4 (FS (FS FZ))   = [-1, 0]
       spoke4 (FS (FS (FS _))) = [0, -1]
-      rv4   = observeReggeVertexStar ax2 pSpr (mkCoord ax2 [0, 0]) (mkCoord ax2 . spoke4) neutral
+      rv4   = observeReggeVertexStar ax2 1 (mkCoord ax2 [0, 0]) (mkCoord ax2 . spoke4) neutral
   in (r6 == spreadZ 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
