@@ -14,10 +14,15 @@ import FinScLens
 -- (Static Layer 2 Chromogeometry & Rotor tests live in FinSc-SpaceTime-Wiki.)
 --------------------------------------------------------------------------------
 
-||| Canonical external observer frame `(2, (1, -1, 2))` (`N_blue = 4 + 1 + 1 + 4 = 10`).
+||| Canonical coordinate-free 3D Euclidean metric and two reflection directions `(Q_1 = 1, Q_2 = 6)`.
 public export
-observerVec : Box BoxInt (Fin 3)
-observerVec = fromSeqBox [1, (-1), 2]
+observerMetric3D : Box (Box BoxInt Configuration) Configuration
+observerMetric3D = idNestedOn (baseAxesN 3)
+
+public export
+observerRefl1, observerRefl2 : Box BoxInt Configuration
+observerRefl1 = singletonBox (axisAtom 0) (MkBoxInt 1)
+observerRefl2 = fromListBox [(axisAtom 0, MkBoxInt 1), (axisAtom 1, MkBoxInt (-1)), (axisAtom 2, MkBoxInt 2)]
 
 ||| Evolves a 3D dipole in any `BlackBoxLab` and observes its rotated moment through `PureObservation`.
 export
@@ -25,12 +30,12 @@ runLab3DFrame :
   Ord k =>
   BlackBoxLab e box k ->
   Nat ->
-  App1 {u = Any} e (Box BoxInt (Fin 3), Box BoxInt (Fin 3), BoxInt)
+  App1 {u = Any} e (Box BoxInt Configuration, Box BoxInt Configuration, BoxInt)
 runLab3DFrame lab steps = App1.do
   let seed = seedBoundDipole lab.labBasis [1, 0, 0] [0, 0, 1] 2048
   (mRot, ea) <- bootInjectObserveAndClose lab steps seed
-                  (observeRotatedMoment3D lab.labBasis blueMetric 2 observerVec)
-  App1.pure (mRot, observeStateMoment3D lab.labBasis (eaState ea), eaQuad ea)
+                  (observeRotatedMoment lab.labBasis observerMetric3D observerRefl1 observerRefl2)
+  App1.pure (mRot, observeStateMoment lab.labBasis (eaState ea), eaQuad ea)
 
 ||| Live 2D deflection spread of an 18-sweep directed pulse with and without a top dipole load.
 export
@@ -54,10 +59,10 @@ runFrameAudit = do
   (fRot,  fRaw,  fQ)  <- app1 (runLab3DFrame (flatLab {n = 3}) 4)
   (hRot,  hRaw,  _)   <- app1 (runLab3DFrame (hereditaryLab 3) 4)
   let deflOk = isAffineRatio sVac && isAffineRatio sDp && isValidProportion sDp && not (sVac == sDp)
-      nBlue  = 4 + metricQuadrance blueMetric observerVec
+      nBlue  = metricQuadrance observerMetric3D observerRefl1 * metricQuadrance observerMetric3D observerRefl2
       frmOk  = (fRaw1 == hRaw1) && (fRot1 == hRot1) && (fQ1 == hQ1) && (fRaw /= BoxLeaf) &&
-               (metricQuadrance blueMetric fRot == nBlue * nBlue * metricQuadrance blueMetric fRaw) &&
-               (metricQuadrance blueMetric hRot == nBlue * nBlue * metricQuadrance blueMetric hRaw)
+               (metricQuadrance observerMetric3D fRot == nBlue * nBlue * metricQuadrance observerMetric3D fRaw) &&
+               (metricQuadrance observerMetric3D hRot == nBlue * nBlue * metricQuadrance observerMetric3D hRaw)
       pass   = deflOk && frmOk
       lines  =
         [ "----------------------------------------------------------------"

@@ -36,7 +36,7 @@ prfLensHorizonQuick = Refl
 
 ## 2. Goh Spread Factor Stream, Exact `Proportion` Readouts & 3D Frame Observation
 
-Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment3D` applies `frameActionBox blueMetric 2 (fromSeqBox [1, (-1), 2])` externally to `EvolutionState k`:
+Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare` and `measureBandAxis` report exact projective `Proportion`s (`[num : den]`), and `observeRotatedMoment` applies `rotatePlanarVector g u1 u2` externally to `EvolutionState k`:
 
 ```idris
 public export
@@ -48,10 +48,12 @@ checkLensHorizonAndReadoutSuite =
       shr  = fieldCoreQuadranceShare ax2 [-1, -1] [1, 2] dp2
       ax3  = spaceBasis {n = 3}
       dp3  = seedBoundDipole ax3 [1, 0, 0] [0, 0, 1] 2
-      rotV = fromSeqBox [1, (-1), 2]
-      raw3 = observeStateMoment3D ax3 dp3
-      rot3 = observeRotatedMoment3D ax3 blueMetric 2 rotV dp3
-      nB   = 4 + metricQuadrance blueMetric rotV
+      g3   = idNestedOn (baseAxesN 3)
+      u1   = singletonBox (axisAtom 0) (MkBoxInt 1)
+      u2   = fromListBox [(axisAtom 0, MkBoxInt 1), (axisAtom 1, MkBoxInt (-1)), (axisAtom 2, MkBoxInt 2)]
+      raw3 = observeStateMoment ax3 dp3
+      rot3 = observeRotatedMoment ax3 g3 u1 u2 dp3
+      nB   = metricQuadrance g3 u1 * metricQuadrance g3 u2
       ea2  = (dp2, True, MkBoxInt 0)
       (v0, ring) = reggeStar3D ax3 0 0 0 1
       rvVac = observeReggeVertexStar ax3 1 v0 ring neutral
@@ -70,7 +72,7 @@ checkLensHorizonAndReadoutSuite =
      (f6 == NaturalCompletion) &&
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
-     (metricQuadrance blueMetric rot3 == nB * nB * metricQuadrance blueMetric raw3) &&
+     (metricQuadrance g3 rot3 == nB * nB * metricQuadrance g3 raw3) &&
      (closeNetSum (classifyFlatClose ax2 dp2) == 0) &&
      isValidEndAudit ea2 &&
      isJust (toSubsetBy isValidEndAudit ea2) &&
