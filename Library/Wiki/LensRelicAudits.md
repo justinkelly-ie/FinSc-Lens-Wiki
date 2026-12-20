@@ -16,49 +16,38 @@ import Wiki.LensLoadAudits
 --------------------------------------------------------------------------------
 
 public export
-record PacedWorkStats where
-  constructor MkPacedWorkStats
-  pwYields : Nat
-  pwSkips  : Nat
-  pwNodes  : Nat
+PacedWorkStats : Type
+PacedWorkStats = Box BoxInt (Fin 3)
 
 public export
-Eq PacedWorkStats where
-  a == b = a.pwYields == b.pwYields && a.pwSkips == b.pwSkips && a.pwNodes == b.pwNodes
+pwYields, pwSkips, pwNodes : PacedWorkStats -> Nat
+pwYields = boxToNat . lookupBox FZ
+pwSkips  = boxToNat . lookupBox (FS FZ)
+pwNodes  = boxToNat . lookupBox (FS (FS FZ))
 
 public export
-Show PacedWorkStats where
-  show w = "PacedWorkStats(yields=" ++ show w.pwYields ++ ", skips=" ++ show w.pwSkips ++ ", nodes=" ++ show w.pwNodes ++ ")"
+mkPacedWorkStats : (yields, skips, nodes : Nat) -> PacedWorkStats
+mkPacedWorkStats y s n = fromSeqBox {n = 3} [cast y, cast s, cast n]
 
 public export
-record Emergent3DReport where
-  constructor MkEmergent3DReport
-  e3AxesCount : Nat
-  e3UnitCount : Nat
-  e3VacZ      : ExcitationReport
-  e3TopZ      : ExcitationReport
-  e3BotZ      : ExcitationReport
-  e3Parity3D  : Bool
-  e3FlagsOk   : Bool
+Emergent3DReport : Type
+Emergent3DReport = (Nat, Nat, (ExcitationReport, ExcitationReport, ExcitationReport), (Bool, Bool))
 
 public export
-Eq Emergent3DReport where
-  a == b =
-    a.e3AxesCount == b.e3AxesCount &&
-    a.e3UnitCount == b.e3UnitCount &&
-    a.e3VacZ == b.e3VacZ &&
-    a.e3TopZ == b.e3TopZ &&
-    a.e3BotZ == b.e3BotZ &&
-    a.e3Parity3D == b.e3Parity3D &&
-    a.e3FlagsOk == b.e3FlagsOk
+e3AxesCount, e3UnitCount : Emergent3DReport -> Nat
+e3AxesCount (a, _, _, _) = a
+e3UnitCount (_, u, _, _) = u
 
 public export
-Show Emergent3DReport where
-  show r =
-    "Emergent3DReport(axes=" ++ show r.e3AxesCount ++
-    ", units=" ++ show r.e3UnitCount ++
-    ", parity3D=" ++ show r.e3Parity3D ++
-    ", flagsOk=" ++ show r.e3FlagsOk ++ ")"
+e3VacZ, e3TopZ, e3BotZ : Emergent3DReport -> ExcitationReport
+e3VacZ (_, _, (v, _, _), _) = v
+e3TopZ (_, _, (_, t, _), _) = t
+e3BotZ (_, _, (_, _, b), _) = b
+
+public export
+e3Parity3D, e3FlagsOk : Emergent3DReport -> Bool
+e3Parity3D (_, _, _, (p, _)) = p
+e3FlagsOk  (_, _, _, (_, f)) = f
 
 export
 runLab3DZBand :
@@ -85,30 +74,33 @@ runEmergent3DLoad = App1.do
       unCnt   = boxNonZeroCount (activeUnitAxesOf  (recBoxBasis 2) combP)
   resA <- runLab3DZBand (flatLab {n = 3})
   resB <- runLab3DZBand (hereditaryLab 2)
+  ep3D <- runHereditaryEpoch0D 100
   let (vZA, _,   _,   okA) = resA
       (vZB, tZB, bZB, okB) = resB
+      epOk  = isValidEndAudit ep3D &&
+              (boxNonZeroCount (activeAxisAtomsOf emptyAxisBasis (polarityBox (eaState ep3D))) == 3)
       par3D = (bpY (erProbe vZA) == bpY (erProbe vZB)) && (bpSy (erProbe vZA) == bpSy (erProbe vZB))
-  App1.pure (MkEmergent3DReport axCnt unCnt vZB tZB bZB par3D (okA && okB))
+  App1.pure (axCnt, unCnt, (vZB, tZB, bZB), (par3D, okA && okB && epOk))
 
 public export
 emergent3DCriteriaOk : Emergent3DReport -> Bool
 emergent3DCriteriaOk r =
-  (r.e3AxesCount == 3) &&
-  (r.e3UnitCount == 6) &&
-  r.e3Parity3D &&
-  r.e3FlagsOk &&
-  isConservedMonoQuad (erQuad r.e3VacZ) &&
-  isConservedMonoQuad (erQuad r.e3TopZ) &&
-  isConservedMonoQuad (erQuad r.e3BotZ) &&
-  (bpY (erProbe r.e3VacZ) == MkProportion 1 2) &&
-  (bpSy (erProbe r.e3VacZ) == 0) &&
-  (bpX (erProbe r.e3TopZ) /= bpX (erProbe r.e3VacZ)) &&
-  propGt (bpY (erProbe r.e3TopZ)) (MkProportion 1 2) &&
-  (bpSy (erProbe r.e3TopZ) /= 0) &&
-  (bpX (erProbe r.e3BotZ) == bpX (erProbe r.e3TopZ)) &&
-  propLt (bpY (erProbe r.e3BotZ)) (MkProportion 1 2) &&
-  (addProportion (bpY (erProbe r.e3TopZ)) (bpY (erProbe r.e3BotZ)) == MkProportion 1 1) &&
-  (bpSy (erProbe r.e3BotZ) == negate (bpSy (erProbe r.e3TopZ)))
+  (e3AxesCount r == 3) &&
+  (e3UnitCount r == 6) &&
+  e3Parity3D r &&
+  e3FlagsOk r &&
+  isConservedMonoQuad (erQuad (e3VacZ r)) &&
+  isConservedMonoQuad (erQuad (e3TopZ r)) &&
+  isConservedMonoQuad (erQuad (e3BotZ r)) &&
+  (bpY (erProbe (e3VacZ r)) == MkProportion 1 2) &&
+  (bpSy (erProbe (e3VacZ r)) == 0) &&
+  (bpX (erProbe (e3TopZ r)) /= bpX (erProbe (e3VacZ r))) &&
+  propGt (bpY (erProbe (e3TopZ r))) (MkProportion 1 2) &&
+  (bpSy (erProbe (e3TopZ r)) /= 0) &&
+  (bpX (erProbe (e3BotZ r)) == bpX (erProbe (e3TopZ r))) &&
+  propLt (bpY (erProbe (e3BotZ r))) (MkProportion 1 2) &&
+  (addProportion (bpY (erProbe (e3TopZ r))) (bpY (erProbe (e3BotZ r))) == MkProportion 1 1) &&
+  (bpSy (erProbe (e3BotZ r)) == negate (bpSy (erProbe (e3TopZ r))))
 
 export
 freezeDynamics :
@@ -124,7 +116,7 @@ export
 collectPacedWork : Nat -> EvolutionState (Space 2) -> PacedWorkStats
 collectPacedWork steps st0 =
   let relic = freezeDynamics (spaceBasis {n = 2}) 1000000 steps st0
-  in MkPacedWorkStats (ssYieldsUsed relic) (ssSkipsUsed relic) (nestedNodeCount (throttleBox relic.relicState))
+  in mkPacedWorkStats (ssYieldsUsed relic) (ssSkipsUsed relic) (nestedNodeCount (throttleBox relic.relicState))
 
 public export
 pacedSkipShare : Nat -> Nat -> Proportion
@@ -134,8 +126,8 @@ pacedSkipShare y s =
 public export
 showPacedStats : PacedWorkStats -> String
 showPacedStats w =
-  "yields=" ++ show w.pwYields ++ ", skips=" ++ show w.pwSkips ++
-  " (" ++ show (pacedSkipShare w.pwYields w.pwSkips) ++ "), throttleNodes=" ++ show w.pwNodes
+  "yields=" ++ show (pwYields w) ++ ", skips=" ++ show (pwSkips w) ++
+  " (" ++ show (pacedSkipShare (pwYields w) (pwSkips w)) ++ "), throttleNodes=" ++ show (pwNodes w)
 
 export
 check4SweepSkipParity3D :
@@ -321,8 +313,8 @@ buildAudit6Report pCan e3D =
       ok3D              = emergent3DCriteriaOk e3D
       quadMonoOk        = coreQuadranceMonoOk pCan
       quiescenceOk      =
-        propGe (pacedSkipShare wDp.pwYields wDp.pwSkips) (MkProportion 3 10) &&
-        propLt (pacedSkipShare wQuant.pwYields wQuant.pwSkips) (MkProportion 3 100)
+        propGe (pacedSkipShare (pwYields wDp) (pwSkips wDp)) (MkProportion 3 10) &&
+        propLt (pacedSkipShare (pwYields wQuant) (pwSkips wQuant)) (MkProportion 3 100)
       pass              = gohOk && ok3D && quadMonoOk && quiescenceOk
       lines             =
         [ "----------------------------------------------------------------"
@@ -331,10 +323,10 @@ buildAudit6Report pCan e3D =
         [ "  * 6-B Universal-Law StreamSkip Quiescence (" ++ show quiescenceOk ++ "):"
         , "    - dense(8192): " ++ showPacedStats wDp ++ " | quantum(1): " ++ showPacedStats wQuant
         , "  * 6-3D Emergent 3D Causal Load & Model A (Space 3) == Model B (`Configuration`) Parity (" ++ show ok3D ++
-          ", parity3D=" ++ show e3D.e3Parity3D ++ ", axes=" ++ show e3D.e3AxesCount ++ ", neighbors=" ++ show e3D.e3UnitCount ++ "):"
-        , "    - 3D Vacuum Z-Band(B)-> " ++ showExcitationReport e3D.e3VacZ
-        , "    - 3D +Z Dipole    (B)-> " ++ showExcitationReport e3D.e3TopZ
-        , "    - 3D -Z Dipole    (B)-> " ++ showExcitationReport e3D.e3BotZ
+          ", parity3D=" ++ show (e3Parity3D e3D) ++ ", axes=" ++ show (e3AxesCount e3D) ++ ", neighbors=" ++ show (e3UnitCount e3D) ++ "):"
+        , "    - 3D Vacuum Z-Band(B)-> " ++ showExcitationReport (e3VacZ e3D)
+        , "    - 3D +Z Dipole    (B)-> " ++ showExcitationReport (e3TopZ e3D)
+        , "    - 3D -Z Dipole    (B)-> " ++ showExcitationReport (e3BotZ e3D)
         , "  * Gate Audit: gohSpreadOk=" ++ show gohOk ++ ", quadMono=" ++ show quadMonoOk ++
           ", quiescenceOk=" ++ show quiescenceOk ++ ", emergent3D=" ++ show ok3D
         , "  -> Audit 6 pass=" ++ show pass

@@ -34,7 +34,7 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `TwoBodyReport`            | `FinScLens.Measurements` — `(BandProbe, BandProbe, BandProbe, BoxInt, QuadSummary)`                                                       | **Yes**              | **Recognition:** `isValidTwoBodyReport` (`isValidBandProbe` + `isValidQuadSummary`). **Equality:** tuple `Eq TwoBodyReport`.                                                       |
 | `CausalLightConeReport`    | `FinScLens.Measurements` — `(Bool, Proportion, BandProbe, Proportion, BandProbe)`                                                         | **Yes**              | **Recognition:** `isValidCausalLightConeReport`. **Equality:** tuple `Eq CausalLightConeReport`.                                                                                   |
 | `AnisotropicStressReport`  | `FinScLens.Measurements` — `(BoxInt, BoxInt, BandProbe, BandProbe, Bool, BoxInt)`                                                         | **Yes**              | **Recognition:** `isValidAnisotropicStressReport`. **Equality:** tuple `Eq AnisotropicStressReport`.                                                                               |
-| `ReggeVertexReport m`      | `FinScLens.Measurements` — `(Box BoxInt (Fin m), Box BoxInt (Fin m), BoxInt, Proportion)` tuple alias    | **Yes**              | **Recognition:** `isValidReggeVertexReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** inherited tuple `Eq`, `Ord`, and `Show`.      |
+| `StarCurvatureReport m`    | `FinScLens.Measurements` — `(Box BoxInt (Fin m), Box BoxInt (Fin m), BoxInt, Proportion)` tuple alias    | **Yes**              | **Recognition:** `isValidStarCurvatureReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** inherited tuple `Eq`, `Ord`, and `Show`.      |
 | `StepTel`                  | `FinScLens.Lab` — `(BoxInt, Nat, Bool)`                                                                                                   | **Yes**              | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** tuple `Eq StepTel` & `Show`.                                                                           |
 | `EndAudit k`               | `FinScLens.Lab` — `(EvolutionState k, Bool, BoxInt)` tuple alias                                                                          | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, derived `eaQuad`/`eaAntiOk`/`eaSymOk` + `eaBalOk`, `eaNetSum == 0`). **Equality:** inherited tuple `Eq` & `Show`. |
 | `BlackBoxLab e box k`      | `FinScLens.Lab` — linear `App1` multi-observer driver `(labBasis, labBoot, labInject, labStepSteps, labObserve, labStepTel, labEndAudit)` | **No (Lab Harness)** | Bundles effectful linear `App1` procedures over an opaque handle `box`; instantiated by `flatLab` and `hereditaryLab minDim`.                                                      |
@@ -89,8 +89,8 @@ public export
       isBalancedSplit (5, -5) &&
       (tel == tel) &&
       isValidStepTel tel &&
-      isValidReggeVertexReport rvOk &&
-      not (isValidReggeVertexReport rvBad) &&
+      isValidStarCurvatureReport rvOk &&
+      not (isValidStarCurvatureReport rvBad) &&
       (rvOk == rvOk) &&
       not (isValidSelfTrapReport (qOk, MkProportion 3 2, 1)) &&
       not (isValidExcitationReport (prOk, qBad, 1))) = True

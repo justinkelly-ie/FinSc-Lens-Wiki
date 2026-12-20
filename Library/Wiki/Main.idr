@@ -3,6 +3,9 @@ module Wiki.Main
 import Control.App
 import Control.App.Console
 import Data.List
+import FinScBox
+import FinScSpaceTime
+import FinScLens
 import System
 import Wiki.LensSterlingSpec
 import Wiki.LensHorizonSpec
@@ -23,7 +26,7 @@ runLensExperimentSuite quickOnly = do
   putStrLn ("  [LensHorizonSpec]   Horizon freeze, Goh factors, Proportion & EndAudit verified: " ++ show hOk)
   (p1, _) <- runAudit1
   (p3, _) <- runAudit3
-  (p10, _) <- runReggeCurvatureAudit
+  (p10, _) <- runStarCurvatureAudit
   if quickOnly
     then pure (hOk && p1 && p3 && p10)
     else do

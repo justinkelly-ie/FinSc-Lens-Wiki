@@ -55,16 +55,16 @@ checkLensHorizonAndReadoutSuite =
       rot3 = observeRotatedMoment ax3 g3 u1 u2 dp3
       nB   = metricQuadrance g3 u1 * metricQuadrance g3 u2
       ea2  = (dp2, True, MkBoxInt 0)
-      (v0, ring) = reggeStar3D ax3 0 0 0 1
-      rvVac = observeReggeVertexStar ax3 1 v0 ring neutral
+      (v0, ring) = flatStar3D ax3 0 0 0 1
+      rvVac = observeStarCurvature ax3 1 v0 ring neutral
       uLoad = diagEmbedNested (foldBox (\i, _, b => setBox (ring i) (MkBoxInt 5000000) b) (singletonBox v0 (MkBoxInt 5000000)) (finSupportBox 3))
-      rvUni = observeReggeVertexStar ax3 1 v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
+      rvUni = observeStarCurvature ax3 1 v0 ring (mkEvolutionState BoxLeaf uLoad BoxLeaf)
       spoke4 : Fin 4 -> Space 2
       spoke4 FZ             = [1, 0]
       spoke4 (FS FZ)        = [0, 1]
       spoke4 (FS (FS FZ))   = [-1, 0]
       spoke4 (FS (FS (FS _))) = [0, -1]
-      rv4   = observeReggeVertexStar ax2 1 (mkCoord ax2 [0, 0]) (mkCoord ax2 . spoke4) neutral
+      rv4   = observeStarCurvature ax2 1 (mkCoord ax2 [0, 0]) (mkCoord ax2 . spoke4) neutral
   in (r6 == spreadZ 6) &&
      (y6 == 4) &&
      (s6 == 6) &&
@@ -76,12 +76,12 @@ checkLensHorizonAndReadoutSuite =
      (closeNetSum (classifyFlatClose ax2 dp2) == 0) &&
      isValidEndAudit ea2 &&
      isJust (toSubsetBy isValidEndAudit ea2) &&
-     isValidReggeVertexReport rvVac &&
+     isValidStarCurvatureReport rvVac &&
      (rvGramDet rvVac == 0) &&
      (rvNormalizedDet rvVac == MkProportion 0 1) &&
-     isValidReggeVertexReport rvUni &&
+     isValidStarCurvatureReport rvUni &&
      (rvGramDet rvUni == 0) &&
-     isValidReggeVertexReport rv4 &&
+     isValidStarCurvatureReport rv4 &&
      (boxNonZeroCount (rvFaceQuadreas rv4) == 4) &&
      (rvGramDet rv4 == 0)
 ```

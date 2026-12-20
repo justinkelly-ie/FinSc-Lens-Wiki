@@ -137,47 +137,49 @@ runLabAnisotropicStress lab = App1.do
              balOk)
 
 public export
-record LoadCoreMetrics where
-  constructor MkLoadCoreMetrics
-  lcWork      : Nat
-  lcNetSum    : BoxInt
-  lcAntiOk    : Bool
-  lcSymOk     : Bool
-  lcBalOk     : Bool
-  lcSep       : SelfTrapReport
-  lcTrap      : SelfTrapReport
-  lcVac       : ExcitationReport
-  lcTop       : ExcitationReport
-  lcBot       : ExcitationReport
-  lcTwoBody   : TwoBodyReport
-  lcLightCone : CausalLightConeReport
-  lcAniso     : AnisotropicStressReport
+LoadCoreMetrics : Type
+LoadCoreMetrics =
+  ( (Nat, BoxInt, Bool, Bool, Bool)
+  , (SelfTrapReport, SelfTrapReport)
+  , (ExcitationReport, ExcitationReport, ExcitationReport)
+  , (TwoBodyReport, CausalLightConeReport, AnisotropicStressReport) )
 
 public export
-Eq LoadCoreMetrics where
-  a == b =
-    a.lcWork == b.lcWork &&
-    a.lcNetSum == b.lcNetSum &&
-    a.lcAntiOk == b.lcAntiOk &&
-    a.lcSymOk == b.lcSymOk &&
-    a.lcBalOk == b.lcBalOk &&
-    a.lcSep == b.lcSep &&
-    a.lcTrap == b.lcTrap &&
-    a.lcVac == b.lcVac &&
-    a.lcTop == b.lcTop &&
-    a.lcBot == b.lcBot &&
-    a.lcTwoBody == b.lcTwoBody &&
-    a.lcLightCone == b.lcLightCone &&
-    a.lcAniso == b.lcAniso
+lcWork : LoadCoreMetrics -> Nat
+lcWork ((w, _, _, _, _), _, _, _) = w
 
 public export
-Show LoadCoreMetrics where
-  show c =
-    "LoadCoreMetrics(work=" ++ show c.lcWork ++
-    ", net=" ++ show c.lcNetSum ++
-    ", anti=" ++ show c.lcAntiOk ++
-    ", sym=" ++ show c.lcSymOk ++
-    ", bal=" ++ show c.lcBalOk ++ ")"
+lcNetSum : LoadCoreMetrics -> BoxInt
+lcNetSum ((_, n, _, _, _), _, _, _) = n
+
+public export
+lcAntiOk, lcSymOk, lcBalOk : LoadCoreMetrics -> Bool
+lcAntiOk ((_, _, a, _, _), _, _, _) = a
+lcSymOk  ((_, _, _, s, _), _, _, _) = s
+lcBalOk  ((_, _, _, _, b), _, _, _) = b
+
+public export
+lcSep, lcTrap : LoadCoreMetrics -> SelfTrapReport
+lcSep  (_, (s, _), _, _) = s
+lcTrap (_, (_, t), _, _) = t
+
+public export
+lcVac, lcTop, lcBot : LoadCoreMetrics -> ExcitationReport
+lcVac (_, _, (v, _, _), _) = v
+lcTop (_, _, (_, t, _), _) = t
+lcBot (_, _, (_, _, b), _) = b
+
+public export
+lcTwoBody : LoadCoreMetrics -> TwoBodyReport
+lcTwoBody (_, _, _, (tb, _, _)) = tb
+
+public export
+lcLightCone : LoadCoreMetrics -> CausalLightConeReport
+lcLightCone (_, _, _, (_, lc, _)) = lc
+
+public export
+lcAniso : LoadCoreMetrics -> AnisotropicStressReport
+lcAniso (_, _, _, (_, _, as)) = as
 
 export
 runLabCoreSuite :
@@ -208,8 +210,7 @@ runLabCoreSuite lab = App1.do
   let antiAll     = all id [antiSep, antiTrap, antiV, antiT, antiB, anti2B, anti1B]
   let symAll      = all id [symSep, symTrap, symV, symT, symB, sym2B, sym1B, symLC, asSymLoadOk]
   let balAll      = all id [balSep, balTrap, balV, balT, balB, bal2B, bal1B, balLC, balAS, eaBalOk eaBgTop, eaBalOk eaBgBot]
-  App1.pure (MkLoadCoreMetrics (erWork tRep + snd (snd trapRep)) totalAbsNet antiAll symAll balAll
-                               sepRep trapRep vRep tRep bRep tbRep coneRep asRep)
+  App1.pure ((erWork tRep + snd (snd trapRep), totalAbsNet, antiAll, symAll, balAll), (sepRep, trapRep), (vRep, tRep, bRep), (tbRep, coneRep, asRep))
 
 public export
 selfTrapCriteriaOk : SelfTrapReport -> SelfTrapReport -> Bool
@@ -256,36 +257,36 @@ anisotropicStressCriteriaOk (qH, qV, pH, pV, symOk, net) =
 public export
 deflection4BCriteriaOk : LoadCoreMetrics -> Bool
 deflection4BCriteriaOk m =
-  let symSum = addProportion (bpY (erProbe m.lcTop)) (bpY (erProbe m.lcBot))
-  in isConservedMonoQuad (erQuad m.lcVac) &&
-     isConservedMonoQuad (erQuad m.lcTop) &&
-     isConservedMonoQuad (erQuad m.lcBot) &&
-     (qsFinalQ (erQuad m.lcVac) * 100 >= qsInitQ (erQuad m.lcVac) * 92) &&
-     (qsFinalQ (erQuad m.lcTop) * 100 >= qsInitQ (erQuad m.lcTop) * 97) &&
-     (bpY (erProbe m.lcVac) == MkProportion 1 2) &&
-     (bpSy (erProbe m.lcVac) == 0) &&
-     propLt (addProportion (bpX (erProbe m.lcTop)) (MkProportion 1 20)) (bpX (erProbe m.lcVac)) &&
-     propGt (bpY (erProbe m.lcTop)) (MkProportion 53 100) &&
-     (bpSy (erProbe m.lcTop) > 200000) &&
-     (bpX (erProbe m.lcBot) == bpX (erProbe m.lcTop)) &&
-     propLt (bpY (erProbe m.lcBot)) (MkProportion 1 2) &&
-     (bpSy (erProbe m.lcBot) == negate (bpSy (erProbe m.lcTop))) &&
+  let symSum = addProportion (bpY (erProbe (lcTop m))) (bpY (erProbe (lcBot m)))
+  in isConservedMonoQuad (erQuad (lcVac m)) &&
+     isConservedMonoQuad (erQuad (lcTop m)) &&
+     isConservedMonoQuad (erQuad (lcBot m)) &&
+     (qsFinalQ (erQuad (lcVac m)) * 100 >= qsInitQ (erQuad (lcVac m)) * 92) &&
+     (qsFinalQ (erQuad (lcTop m)) * 100 >= qsInitQ (erQuad (lcTop m)) * 97) &&
+     (bpY (erProbe (lcVac m)) == MkProportion 1 2) &&
+     (bpSy (erProbe (lcVac m)) == 0) &&
+     propLt (addProportion (bpX (erProbe (lcTop m))) (MkProportion 1 20)) (bpX (erProbe (lcVac m))) &&
+     propGt (bpY (erProbe (lcTop m))) (MkProportion 53 100) &&
+     (bpSy (erProbe (lcTop m)) > 200000) &&
+     (bpX (erProbe (lcBot m)) == bpX (erProbe (lcTop m))) &&
+     propLt (bpY (erProbe (lcBot m))) (MkProportion 1 2) &&
+     (bpSy (erProbe (lcBot m)) == negate (bpSy (erProbe (lcTop m)))) &&
      (symSum == MkProportion 1 1) &&
-     (qsFinalQ (erQuad m.lcBot) == qsFinalQ (erQuad m.lcTop))
+     (qsFinalQ (erQuad (lcBot m)) == qsFinalQ (erQuad (lcTop m)))
 
 public export
 loadCoreCriteriaOk : LoadCoreMetrics -> Bool
 loadCoreCriteriaOk c =
-  c.lcAntiOk &&
-  c.lcSymOk &&
-  c.lcBalOk &&
-  (c.lcNetSum == 0) &&
-  selfTrapCriteriaOk c.lcSep c.lcTrap &&
+  lcAntiOk c &&
+  lcSymOk c &&
+  lcBalOk c &&
+  (lcNetSum c == 0) &&
+  selfTrapCriteriaOk (lcSep c) (lcTrap c) &&
   deflection4BCriteriaOk c &&
-  twoBodyCriteriaOk c.lcTwoBody &&
-  lightConeCriteriaOk c.lcLightCone &&
-  anisotropicStressCriteriaOk c.lcAniso &&
-  (c.lcWork > 0)
+  twoBodyCriteriaOk (lcTwoBody c) &&
+  lightConeCriteriaOk (lcLightCone c) &&
+  anisotropicStressCriteriaOk (lcAniso c) &&
+  (lcWork c > 0)
 
 public export
 sameExcitationTrajectory : ExcitationReport -> ExcitationReport -> Bool
@@ -294,9 +295,9 @@ sameExcitationTrajectory a b = erProbe a == erProbe b && erQuad a == erQuad b
 public export
 coreQuadranceMonoOk : LoadCoreMetrics -> Bool
 coreQuadranceMonoOk c =
-  let (_, _, _, _, tbQ) = c.lcTwoBody
+  let (_, _, _, _, tbQ) = lcTwoBody c
   in all isConservedMonoQuad
-       [ fst c.lcSep, fst c.lcTrap, erQuad c.lcVac, erQuad c.lcTop, erQuad c.lcBot, tbQ ]
+       [ fst (lcSep c), fst (lcTrap c), erQuad (lcVac c), erQuad (lcTop c), erQuad (lcBot c), tbQ ]
 
 public export
 ParityCheck : Type
@@ -344,29 +345,29 @@ mkAudit4and5Lines cA par okA pass =
   [ "----------------------------------------------------------------"
   , "[Audit 4] Universal Parameter-Free Retarded Load, 2-Body, Light-Cone & Anisotropic Quadrupole"
   , "  * 4A Self-Trapping (amp=4096, 20 sweeps):"
-  , "    - Separated Dipole (d=3) -> " ++ showSelfTrapReport cA.lcSep
-  , "    - Self-Trapped Core (d=1) -> " ++ showSelfTrapReport cA.lcTrap
+  , "    - Separated Dipole (d=3) -> " ++ showSelfTrapReport (lcSep cA)
+  , "    - Self-Trapped Core (d=1) -> " ++ showSelfTrapReport (lcTrap cA)
   , "  * 4B Zero-Warmup Simplex Retarded Load Deflection (18 sweeps, c=1):"
-  , "    - Vacuum Control     (A) -> " ++ showExcitationReport cA.lcVac
-  , "    - Top Dipole(4,5)    (A) -> " ++ showExcitationReport cA.lcTop
-  , "    - Bot Dipole(4,-4)   (A) -> " ++ showExcitationReport cA.lcBot
+  , "    - Vacuum Control     (A) -> " ++ showExcitationReport (lcVac cA)
+  , "    - Top Dipole(4,5)    (A) -> " ++ showExcitationReport (lcTop cA)
+  , "    - Bot Dipole(4,-4)   (A) -> " ++ showExcitationReport (lcBot cA)
   , "  * 4D Equal-Quadrance 2-Body Mutual Deflection (Two amp=2048 pulses, 16 sweeps):"
-  , "    - Equal-Pulse Pair   (A) -> " ++ showTwoBodyReport cA.lcTwoBody
+  , "    - Equal-Pulse Pair   (A) -> " ++ showTwoBodyReport (lcTwoBody cA)
   , "  * 4E Causal Light-Cone Proof (Spacelike Exact t=2 -> Deflection t=18):"
-  , "    - Light Cone Check   (A) -> " ++ showCausalLightConeReport cA.lcLightCone
+  , "    - Light Cone Check   (A) -> " ++ showCausalLightConeReport (lcLightCone cA)
   , "  * 4F Symmetric LoadBox Anisotropic Stress & Quadrupole Polarization:"
-  , "    - Anisotropic Stress (A) -> " ++ showAnisotropicStressReport cA.lcAniso
+  , "    - Anisotropic Stress (A) -> " ++ showAnisotropicStressReport (lcAniso cA)
   , "  * Criteria Check (Universal Law 4A/4B/4D/4E/4F): okA=" ++ show okA
   , "----------------------------------------------------------------"
   , "[Audit 5] Model A (`ClosedBox (Space 3)`) == Model B (`ClosedBox Configuration`) Parity Matrix"
   , "  * Universal-Law Model A == Model B Parity (anti/sym/zero-sum):"
   ] ++ map (uncurry parityLine) par ++
-  let (tbBot, _, tbSingleBot, _, _) = cA.lcTwoBody
-      (_, _, asProbeHoriz, asProbeVert, _, _) = cA.lcAniso
-  in [ "  * Canonical Model A Summary: net=" ++ show cA.lcNetSum ++
+  let (tbBot, _, tbSingleBot, _, _) = lcTwoBody cA
+      (_, _, asProbeHoriz, asProbeVert, _, _) = lcAniso cA
+  in [ "  * Canonical Model A Summary: net=" ++ show (lcNetSum cA) ++
        ", dy=" ++ show (subProportion (bpY tbBot) (bpY tbSingleBot)) ++
        ", dX_4F=" ++ show (subProportion (bpX asProbeHoriz) (bpX asProbeVert)) ++
-       ", workA=" ++ show cA.lcWork ++ ", tagFreeRoundTrip=" ++ show checkTagFreePackUnpackRoundTrip
+       ", workA=" ++ show (lcWork cA) ++ ", tagFreeRoundTrip=" ++ show checkTagFreePackUnpackRoundTrip
      , "  -> Audit 4 & 5 pass=" ++ show pass
      ]
 
@@ -383,7 +384,7 @@ buildAudit4and5Report cA par =
         all (parityAndWorkOk . snd) par &&
         checkTagFreePackUnpackRoundTrip &&
         (totalMassRecBox seedRoot == 0) &&
-        (cA.lcNetSum == 0) && cA.lcAntiOk && cA.lcSymOk && cA.lcBalOk
+        (lcNetSum cA == 0) && lcAntiOk cA && lcSymOk cA && lcBalOk cA
       pass     = okA && parityOk
   in (pass, mkAudit4and5Lines cA par okA pass)
 
