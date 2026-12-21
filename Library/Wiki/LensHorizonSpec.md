@@ -44,7 +44,7 @@ checkLensHorizonAndReadoutSuite : Bool
 checkLensHorizonAndReadoutSuite =
   let (r6, b6, y6, s6, f6) = freezeGohSpreadStream 6
       dp2  = seedBoundDipole [0, 0] [0, 1] 10
-      shr  = fieldCoreQuadranceShare [-1, -1] [1, 2] dp2
+      shr = fieldCoreQuadranceShare [-1, -1] [1, 2] dp2
       dp3  = seedBoundDipole [1, 0, 0] [0, 0, 1] 2
       g3   = idNestedOn (baseAxesN 3)
       u1   = singletonBox (axisAtom 0) (MkBoxInt 1)

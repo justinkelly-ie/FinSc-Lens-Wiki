@@ -534,7 +534,7 @@ audit8B =
              , rExh.freezeReason == YieldExhausted, ssStepsUsed rExh > 0, stateQuadrance rExh.residueState > 0
              , r20.freezeReason == StepHorizonReached, stateQuadrance r20.residueState * 100 >= stateQuadrance dp1400 * 90
              ]
-      lns = [ "  * 8-B Falsification of Pasted Chat Claims (each claim MUST evaluate False): ok=" ++ show ok
+      lns = [ "  * 8-B Falsification of Claims (each claim MUST evaluate False): ok=" ++ show ok
             , "    - Claim \"GohBound=0 vanishes space to []\" -> " ++ show chatClaimZeroBoundVanishesSpace ++
               " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.residueState) ++
               ", Q_exh=" ++ show (stateQuadrance rExh.residueState) ++
