@@ -13,7 +13,7 @@ modules = Wiki.LensSterlingSpec
         , Wiki.LensHorizonSpec
         , Wiki.LensBoundaryAudits
         , Wiki.LensLoadAudits
-        , Wiki.LensRelicAudits
+        , Wiki.LensResidueAudits
         , Wiki.LensFrameAudits
         , Wiki.Main
 

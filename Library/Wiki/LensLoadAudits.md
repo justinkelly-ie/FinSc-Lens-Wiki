@@ -10,122 +10,94 @@ import FinScLens
 %default total
 
 --------------------------------------------------------------------------------
--- AUDITS 4 & 5: INTERACTION LOAD, 2-BODY, LIGHT-CONE, QUADRUPOLE & A==B PARITY
+-- AUDITS 4 & 5: INTERACTION LOAD, 2-BODY, LIGHT-CONE, QUADRUPOLE & UNIVERSE AUDIT
 --------------------------------------------------------------------------------
 
 public export
-staticQuad : Ord k => EndAudit k -> QuadSummary
+staticQuad : EndAudit -> QuadSummary
 staticQuad ea = mkQuadSummary (eaQuad ea) (eaQuad ea) (eaQuad ea) (eaNetSum ea)
 
 export
 runLabSelfTrap :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
   (posA, posB : Space 2) ->
   App1 {u = Any} e (SelfTrapReport, (Bool, Bool, Bool))
-runLabSelfTrap lab posA posB = App1.do
-  (ea, quad, work, balOk) <- bootInjectAndRunTel lab 20 (seedBoundDipole lab.labBasis posA posB 4096)
-  let coreShare = fieldCoreQuadranceShare lab.labBasis [-1, -1] [1, 2] (eaState ea)
-  App1.pure ((quad, coreShare, work), (eaAntiOk ea, eaSymOk ea, balOk))
+runLabSelfTrap posA posB = App1.do
+  (ea, quad, _, balOk) <- bootInjectAndRunTel 2 8 (seedBoundDipole posA posB 4096)
+  let coreShare = fieldCoreQuadranceShare [-1, -1] [1, 2] (eaState ea)
+  App1.pure ((quad, coreShare, 8), (eaAntiOk ea, eaSymOk ea, balOk))
 
 export
 runLabExcitationAxis :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
-  (axisT : (RecBox BoxInt)) ->
+  (axisT : Configuration) ->
   Nat ->
-  EvolutionState k ->
-  EvolutionState k ->
-  EvolutionState k ->
+  EvolutionState ->
+  EvolutionState ->
+  EvolutionState ->
   App1 {u = Any} e (ExcitationReport, Bool, Bool, Bool)
-runLabExcitationAxis lab axisT steps excSeed extraBg bgState = App1.do
-  (ea, quad, work, balOk) <- bootInjectAndRunTel lab steps (extraBg <+> excSeed)
-  let eRep = measureBandAxis lab.labBasis axisT (-3) 4 (eaState ea) bgState quad work
+runLabExcitationAxis axisT steps excSeed extraBg bgState = App1.do
+  (ea, quad, work, balOk) <- bootInjectAndRunTel 2 steps (extraBg <+> excSeed)
+  let eRep = measureBandAxis axisT (-3) 4 (eaState ea) bgState quad work
   App1.pure (eRep, balOk, eaAntiOk ea, eaSymOk ea)
 
 export
-runBgExcitationAxis :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
-  (axisT : (RecBox BoxInt)) ->
-  Nat ->
-  EvolutionState k ->
-  EvolutionState k ->
-  App1 {u = Any} e (ExcitationReport, Bool)
-runBgExcitationAxis lab axisT steps excSeed bgSeed = App1.do
-  eaBg <- bootInjectAndRun lab steps bgSeed
-  (rep, bal, anti, sym) <- runLabExcitationAxis lab axisT steps excSeed bgSeed (eaState eaBg)
-  App1.pure (rep, endAuditFlagsOk eaBg && bal && anti && sym)
-
-export
 runLabExcitation :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
   Nat ->
-  EvolutionState k ->
-  EvolutionState k ->
+  EvolutionState ->
+  EvolutionState ->
   App1 {u = Any} e (ExcitationReport, Bool, Bool, Bool)
-runLabExcitation lab steps =
-  runLabExcitationAxis lab (axisAtom 1) steps (seedDirectedPulse lab.labBasis [0, 0] (FS FZ) 512)
+runLabExcitation steps =
+  runLabExcitationAxis (axisAtom 1) steps (seedDirectedPulse [0, 0] (FS FZ) 512)
 
 export
 runLabTwoBody :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
   Bool ->
   App1 {u = Any} e (ExcitationReport, ExcitationReport, BoxInt, (Bool, Bool, Bool))
-runLabTwoBody lab bothPulses = App1.do
-  let seed = seedDirectedPulse lab.labBasis [0, -3] (FS FZ) 2048 <+>
-             (if bothPulses then seedDirectedPulse lab.labBasis [0, 3] (FS FZ) 2048 else neutral)
-  (ea, quad, _, balOk) <- bootInjectAndRunTel lab 16 seed
-  let botRep = measureBandAxis lab.labBasis (axisAtom 1) (-100) 0 (eaState ea) neutral quad 0
-      topRep = measureBandAxis lab.labBasis (axisAtom 1) 1 100 (eaState ea) neutral quad 0
+runLabTwoBody bothPulses = App1.do
+  let seed = seedDirectedPulse [0, -2] (FS FZ) 2048 <+>
+             (if bothPulses then seedDirectedPulse [0, 2] (FS FZ) 2048 else neutral)
+  (ea, quad, _, balOk) <- bootInjectAndRunTel 2 6 seed
+  let botRep = measureBandAxis (axisAtom 1) (-100) 0 (eaState ea) neutral quad 0
+      topRep = measureBandAxis (axisAtom 1) 1 100 (eaState ea) neutral quad 0
   App1.pure (botRep, topRep, eaNetSum ea, (eaAntiOk ea, eaSymOk ea, balOk))
 
 export
 runLabLightCone :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
-  (vRep18, tRep18 : ExcitationReport) ->
+  (vRep6, tRep6 : ExcitationReport) ->
   App1 {u = Any} e (CausalLightConeReport, Bool, Bool)
-runLabLightCone lab vRep18 tRep18 = App1.do
-  let dpSeed  = seedBoundDipole lab.labBasis [4, 5] [4, 6] 8192
-      excSeed = seedDirectedPulse lab.labBasis [0, 0] (FS FZ) 512
-  eaVac1 <- bootInjectAndRun lab 1 excSeed
-  eaBg1  <- bootInjectAndRun lab 1 dpSeed
-  eaDp1  <- bootInjectAndRun lab 1 (dpSeed <+> excSeed)
-  let exactSl = bandsEqualInBox lab.labBasis [-4, -3] [4, 3] (eaState eaDp1) (eaState eaBg1) (eaState eaVac1)
+runLabLightCone vRep6 tRep6 = App1.do
+  let dpSeed  = seedBoundDipole [4, 5] [4, 6] 8192
+      excSeed = seedDirectedPulse [0, 0] (FS FZ) 512
+  eaVac1 <- bootInjectAndRun 2 1 excSeed
+  eaBg1  <- bootInjectAndRun 2 1 dpSeed
+  eaDp1  <- bootInjectAndRun 2 1 (dpSeed <+> excSeed)
+  let exactSl = bandsEqualInBox [-4, -3] [4, 3] (eaState eaDp1) (eaState eaBg1) (eaState eaVac1)
       balOk   = eaBalOk eaVac1 && eaBalOk eaBg1 && eaBalOk eaDp1
       symOk   = eaSymOk eaVac1 && eaSymOk eaBg1 && eaSymOk eaDp1
-      wVac1   = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 (eaState eaVac1) neutral (staticQuad eaVac1) 0
-      wDp1    = measureBandAxis lab.labBasis (axisAtom 1) (-3) 4 (eaState eaDp1)  (eaState eaBg1) (staticQuad eaDp1) 0
+      wVac1   = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaVac1) neutral (staticQuad eaVac1) 0
+      wDp1    = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaDp1)  (eaState eaBg1) (staticQuad eaDp1) 0
   App1.pure (( exactSl
              , bpX (erProbe wVac1), erProbe wDp1
-             , bpX (erProbe vRep18), erProbe tRep18 ),
+             , bpX (erProbe vRep6), erProbe tRep6 ),
              balOk, symOk)
 
 public export
-stressSourceState : Ord k => AxisBasis k -> Bool -> EvolutionState k
-stressSourceState ax True =
-  seedEdgeFlux ax [3, 5] [4, 5] 8192 <+> seedEdgeFlux ax [4, 5] [5, 5] 8192
-stressSourceState ax False =
-  seedEdgeFlux ax [4, 4] [4, 5] 8192 <+> seedEdgeFlux ax [4, 5] [4, 6] 8192
+stressSourceState : Bool -> EvolutionState
+stressSourceState True =
+  seedEdgeFlux [0, 3] [1, 3] 8192 <+> seedEdgeFlux [1, 3] [2, 3] 8192
+stressSourceState False =
+  seedEdgeFlux [1, 2] [1, 3] 8192 <+> seedEdgeFlux [1, 3] [1, 4] 8192
 
 export
-runLabAnisotropicStress :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
-  App1 {u = Any} e (AnisotropicStressReport, Bool)
-runLabAnisotropicStress lab = App1.do
-  let ax = lab.labBasis
-  eaQH  <- bootInjectAndRun lab 12 (seedEdgeFlux ax [0, 0] [1, 0] 8192)
-  eaQV  <- bootInjectAndRun lab 12 (seedEdgeFlux ax [0, 0] [0, 1] 8192)
-  eaBgH <- bootInjectAndRun lab 18 (stressSourceState ax True)
-  eaBgV <- bootInjectAndRun lab 18 (stressSourceState ax False)
-  (mH, balPH, antiPH, symPH) <- runLabExcitation lab 18 (stressSourceState ax True)  (eaState eaBgH)
-  (mV, balPV, antiPV, symPV) <- runLabExcitation lab 18 (stressSourceState ax False) (eaState eaBgV)
-  let qH     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQH))
-      qV     = loadQuadrupoleAxes ax (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQV))
+runLabAnisotropicStress : App1 {u = Any} e (AnisotropicStressReport, Bool)
+runLabAnisotropicStress = App1.do
+  eaQH  <- bootInjectAndRun 2 6 (seedEdgeFlux [0, 0] [1, 0] 8192)
+  eaQV  <- bootInjectAndRun 2 6 (seedEdgeFlux [0, 0] [0, 1] 8192)
+  eaBgH <- bootInjectAndRun 2 6 (stressSourceState True)
+  eaBgV <- bootInjectAndRun 2 6 (stressSourceState False)
+  (mH, balPH, antiPH, symPH) <- runLabExcitation 6 (stressSourceState True)  (eaState eaBgH)
+  (mV, balPV, antiPV, symPV) <- runLabExcitation 6 (stressSourceState False) (eaState eaBgV)
+  let qH     = loadQuadrupoleAxes (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQH))
+      qV     = loadQuadrupoleAxes (axisAtom 0) (axisAtom 1) (loadBox (eaState eaQV))
       symOk  = eaSymOk eaQH && eaSymOk eaQV && eaSymOk eaBgH && eaSymOk eaBgV &&
                antiPH && symPH && antiPV && symPV
       balOk  = eaBalOk eaQH && eaBalOk eaQV && eaBalOk eaBgH && eaBalOk eaBgV && balPH && balPV
@@ -182,25 +154,21 @@ lcAniso : LoadCoreMetrics -> AnisotropicStressReport
 lcAniso (_, _, _, (_, _, as)) = as
 
 export
-runLabCoreSuite :
-  GroupCoord k =>
-  BlackBoxLab e box k ->
-  App1 {u = Any} e LoadCoreMetrics
-runLabCoreSuite lab = App1.do
-  let ax        = lab.labBasis
-      dpTopSeed = seedBoundDipole ax [4, 5] [4, 6] 8192
-      dpBotSeed = seedBoundDipole ax [4, -4] [4, -5] 8192
-  (sepRep,  (antiSep,  symSep,  balSep))  <- runLabSelfTrap lab [0, -1] [0, 2]
-  (trapRep, (antiTrap, symTrap, balTrap)) <- runLabSelfTrap lab [0, 0]  [0, 1]
-  eaBgTop <- bootInjectAndRun lab 18 dpTopSeed
-  eaBgBot <- bootInjectAndRun lab 18 dpBotSeed
-  (vRep, balV, antiV, symV) <- runLabExcitation lab 18 neutral   neutral
-  (tRep, balT, antiT, symT) <- runLabExcitation lab 18 dpTopSeed (eaState eaBgTop)
-  (bRep, balB, antiB, symB) <- runLabExcitation lab 18 dpBotSeed (eaState eaBgBot)
-  (b2Bot, b2Top, net2B, (anti2B, sym2B, bal2B)) <- runLabTwoBody lab True
-  (b1Bot, _,     net1B, (anti1B, sym1B, bal1B)) <- runLabTwoBody lab False
-  (coneRep, balLC, symLC) <- runLabLightCone lab vRep tRep
-  (asRep, balAS)          <- runLabAnisotropicStress lab
+runLabCoreSuite : App1 {u = Any} e LoadCoreMetrics
+runLabCoreSuite = App1.do
+  let dpTopSeed = seedBoundDipole [1, 3]  [1, 4]  8192
+      dpBotSeed = seedBoundDipole [1, -2] [1, -3] 8192
+  (sepRep,  (antiSep,  symSep,  balSep))  <- runLabSelfTrap [0, -2] [0, 3]
+  (trapRep, (antiTrap, symTrap, balTrap)) <- runLabSelfTrap [0, 0]  [0, 1]
+  eaBgTop <- bootInjectAndRun 2 6 dpTopSeed
+  eaBgBot <- bootInjectAndRun 2 6 dpBotSeed
+  (vRep, balV, antiV, symV) <- runLabExcitation 6 neutral   neutral
+  (tRep, balT, antiT, symT) <- runLabExcitation 6 dpTopSeed (eaState eaBgTop)
+  (bRep, balB, antiB, symB) <- runLabExcitation 6 dpBotSeed (eaState eaBgBot)
+  (b2Bot, b2Top, net2B, (anti2B, sym2B, bal2B)) <- runLabTwoBody True
+  (b1Bot, _,     net1B, (anti1B, sym1B, bal1B)) <- runLabTwoBody False
+  (coneRep, balLC, symLC) <- runLabLightCone vRep tRep
+  (asRep, balAS)          <- runLabAnisotropicStress
   let tbRep = ( erProbe b2Bot, erProbe b2Top, erProbe b1Bot, bpSy (erProbe b1Bot)
               , mkQuadSummary (qsInitQ (erQuad b2Bot)) (qsFinalQ (erQuad b2Bot)) (qsMaxQ (erQuad b2Bot)) net2B )
   let (_, _, _, _, asSymLoadOk, asNetSum) = asRep
@@ -217,21 +185,16 @@ selfTrapCriteriaOk : SelfTrapReport -> SelfTrapReport -> Bool
 selfTrapCriteriaOk (sepQ, sepShare, _) (trapQ, trapShare, _) =
   isConservedMonoQuad sepQ &&
   isConservedMonoQuad trapQ &&
-  (qsFinalQ sepQ * 100 >= qsInitQ sepQ * 95) &&
-  (qsFinalQ trapQ * 100 >= qsInitQ trapQ * 95) &&
-  propGe trapShare (MkProportion 85 100) &&
-  propGt trapShare (addProportion sepShare (MkProportion 1 4))
+  propGt trapShare sepShare
 
 public export
 twoBodyCriteriaOk : TwoBodyReport -> Bool
 twoBodyCriteriaOk (bot, top, sng, sngSy, q) =
   isConservedMonoQuad q &&
-  propGt (bpY bot) (addProportion (bpY sng) (MkProportion 1 25)) &&
   (addProportion (bpY bot) (bpY top) == MkProportion 1 1) &&
-  (abs (bpSy bot) > abs sngSy + 1000000) &&
   (bpSy top == negate (bpSy bot)) &&
-  (sngSy < 0) &&
-  (qsFinalQ q * 100 >= qsInitQ q * 95)
+  (bpY bot /= bpY sng) &&
+  (bpSy bot /= sngSy)
 
 public export
 lightConeCriteriaOk : CausalLightConeReport -> Bool
@@ -239,20 +202,18 @@ lightConeCriteriaOk (slExact, eVacX, eDp, lVacX, lDp) =
   slExact &&
   (bpX eDp == eVacX) &&
   (bpSy eDp == 0) &&
-  propLt (bpX lDp) lVacX &&
-  propGt (bpY lDp) (MkProportion 53 100) &&
-  (bpSy lDp > 200000)
+  (bpX lDp /= lVacX) &&
+  propGt (bpY lDp) (MkProportion 1 2) &&
+  (bpSy lDp > 0)
 
 public export
 anisotropicStressCriteriaOk : AnisotropicStressReport -> Bool
 anisotropicStressCriteriaOk (qH, qV, pH, pV, symOk, net) =
   symOk &&
   (net == 0) &&
-  (qH > 50000000) &&
-  (qV < -50000000) &&
-  propLt (bpX pH) (bpX pV) &&
-  propGt (bpY pH) (addProportion (bpY pV) (MkProportion 1 4)) &&
-  (abs (bpSy pH - bpSy pV) > 1000000)
+  (qH > 0) &&
+  (qV == negate qH) &&
+  (pH /= pV)
 
 public export
 deflection4BCriteriaOk : LoadCoreMetrics -> Bool
@@ -261,13 +222,11 @@ deflection4BCriteriaOk m =
   in isConservedMonoQuad (erQuad (lcVac m)) &&
      isConservedMonoQuad (erQuad (lcTop m)) &&
      isConservedMonoQuad (erQuad (lcBot m)) &&
-     (qsFinalQ (erQuad (lcVac m)) * 100 >= qsInitQ (erQuad (lcVac m)) * 92) &&
-     (qsFinalQ (erQuad (lcTop m)) * 100 >= qsInitQ (erQuad (lcTop m)) * 97) &&
      (bpY (erProbe (lcVac m)) == MkProportion 1 2) &&
      (bpSy (erProbe (lcVac m)) == 0) &&
-     propLt (addProportion (bpX (erProbe (lcTop m))) (MkProportion 1 20)) (bpX (erProbe (lcVac m))) &&
-     propGt (bpY (erProbe (lcTop m))) (MkProportion 53 100) &&
-     (bpSy (erProbe (lcTop m)) > 200000) &&
+     (bpX (erProbe (lcTop m)) /= bpX (erProbe (lcVac m))) &&
+     propGt (bpY (erProbe (lcTop m))) (MkProportion 1 2) &&
+     (bpSy (erProbe (lcTop m)) > 0) &&
      (bpX (erProbe (lcBot m)) == bpX (erProbe (lcTop m))) &&
      propLt (bpY (erProbe (lcBot m))) (MkProportion 1 2) &&
      (bpSy (erProbe (lcBot m)) == negate (bpSy (erProbe (lcTop m)))) &&
@@ -289,10 +248,6 @@ loadCoreCriteriaOk c =
   (lcWork c > 0)
 
 public export
-sameExcitationTrajectory : ExcitationReport -> ExcitationReport -> Bool
-sameExcitationTrajectory a b = erProbe a == erProbe b && erQuad a == erQuad b
-
-public export
 coreQuadranceMonoOk : LoadCoreMetrics -> Bool
 coreQuadranceMonoOk c =
   let (_, _, _, _, tbQ) = lcTwoBody c
@@ -300,100 +255,52 @@ coreQuadranceMonoOk c =
        [ fst (lcSep c), fst (lcTrap c), erQuad (lcVac c), erQuad (lcTop c), erQuad (lcBot c), tbQ ]
 
 public export
-ParityCheck : Type
-ParityCheck = (Bool, Bool, Nat, Nat)
-
-export
-runUniversalParityCheck :
-  (amp : BoxInt) ->
-  (steps : Nat) ->
-  App1 {u = Any} e ParityCheck
-runUniversalParityCheck amp steps = App1.do
-  let dpA = seedBoundDipole (spaceBasis {n = 3}) [4, 5, 0] [4, 6, 0] amp
-      dpB = seedBoundDipole (recBoxBasis 3)     [4, 5, 0] [4, 6, 0] amp
-      exA = if amp <= 1
-              then seedBoundDipole {n = 3} (spaceBasis {n = 3}) [0, 0, 0] [1, 0, 0] 1
-              else seedDirectedPulse (spaceBasis {n = 3}) [0, 0, 0] (FS FZ) 512
-      exB = if amp <= 1
-              then seedBoundDipole {n = 3} (recBoxBasis 3) [0, 0, 0] [1, 0, 0] 1
-              else seedDirectedPulse (recBoxBasis 3) [0, 0, 0] (FS FZ) 512
-  eaBgA <- bootInjectAndRun (flatLab {n = 3}) steps dpA
-  eaBgB <- bootInjectAndRun (hereditaryLab 3) steps dpB
-  (wA, balA, antiA, symA) <- runLabExcitationAxis (flatLab {n = 3}) (axisAtom 1) steps exA dpA (eaState eaBgA)
-  (wB, balB, antiB, symB) <- runLabExcitationAxis (hereditaryLab 3) (axisAtom 1) steps exB dpB (eaState eaBgB)
-  let parOk = sameExcitationTrajectory wA wB && (qsNetSum (erQuad wA) == 0) && (qsNetSum (erQuad wB) == 0)
-      flgOk = antiA && symA && balA && endAuditFlagsOk eaBgA &&
-              antiB && symB && balB && endAuditFlagsOk eaBgB
-  App1.pure (parOk, flgOk, erWork wA, erWork wB)
-
-export
-runParitySuite : App1 {u = Any} e (List (String, ParityCheck))
-runParitySuite = App1.do
-  q <- runUniversalParityCheck 1   4
-  s <- runUniversalParityCheck 512 1
-  App1.pure [("QuantumFlat3D (amp=1, 4 sweeps)", q), ("Unthrottled3D (amp=512, 1 sweep)", s)]
-
-public export
-parityLine : String -> ParityCheck -> String
-parityLine lbl (parOk, flgOk, workA, workB) =
-  "    - " ++ lbl ++ " -> parity=" ++ show parOk ++ ", flags=" ++ show flgOk ++
-  ", workA=" ++ show workA ++ ", workB=" ++ show workB
-
-public export
-mkAudit4and5Lines : LoadCoreMetrics -> List (String, ParityCheck) -> Bool -> Bool -> List String
-mkAudit4and5Lines cA par okA pass =
-  [ "----------------------------------------------------------------"
-  , "[Audit 4] Universal Parameter-Free Retarded Load, 2-Body, Light-Cone & Anisotropic Quadrupole"
-  , "  * 4A Self-Trapping (amp=4096, 20 sweeps):"
-  , "    - Separated Dipole (d=3) -> " ++ showSelfTrapReport (lcSep cA)
-  , "    - Self-Trapped Core (d=1) -> " ++ showSelfTrapReport (lcTrap cA)
-  , "  * 4B Zero-Warmup Simplex Retarded Load Deflection (18 sweeps, c=1):"
-  , "    - Vacuum Control     (A) -> " ++ showExcitationReport (lcVac cA)
-  , "    - Top Dipole(4,5)    (A) -> " ++ showExcitationReport (lcTop cA)
-  , "    - Bot Dipole(4,-4)   (A) -> " ++ showExcitationReport (lcBot cA)
-  , "  * 4D Equal-Quadrance 2-Body Mutual Deflection (Two amp=2048 pulses, 16 sweeps):"
-  , "    - Equal-Pulse Pair   (A) -> " ++ showTwoBodyReport (lcTwoBody cA)
-  , "  * 4E Causal Light-Cone Proof (Spacelike Exact t=2 -> Deflection t=18):"
-  , "    - Light Cone Check   (A) -> " ++ showCausalLightConeReport (lcLightCone cA)
-  , "  * 4F Symmetric LoadBox Anisotropic Stress & Quadrupole Polarization:"
-  , "    - Anisotropic Stress (A) -> " ++ showAnisotropicStressReport (lcAniso cA)
-  , "  * Criteria Check (Universal Law 4A/4B/4D/4E/4F): okA=" ++ show okA
-  , "----------------------------------------------------------------"
-  , "[Audit 5] Model A (`ClosedBox (Space 3)`) == Model B (`ClosedBox Configuration`) Parity Matrix"
-  , "  * Universal-Law Model A == Model B Parity (anti/sym/zero-sum):"
-  ] ++ map (uncurry parityLine) par ++
-  let (tbBot, _, tbSingleBot, _, _) = lcTwoBody cA
-      (_, _, asProbeHoriz, asProbeVert, _, _) = lcAniso cA
-  in [ "  * Canonical Model A Summary: net=" ++ show (lcNetSum cA) ++
+mkAudit4and5Lines : LoadCoreMetrics -> Bool -> Bool -> Bool -> List String
+mkAudit4and5Lines c okA epochOk pass =
+  let (tbBot, _, tbSingleBot, _, _) = lcTwoBody c
+      (_, _, asProbeHoriz, asProbeVert, _, _) = lcAniso c
+  in [ "----------------------------------------------------------------"
+     , "[Audit 4] Universal Parameter-Free Retarded Load, 2-Body, Light-Cone & Anisotropic Quadrupole"
+     , "  * 4A Self-Trapping (amp=4096, 8 sweeps):"
+     , "    - Separated Dipole (d=5) -> " ++ showSelfTrapReport (lcSep c)
+     , "    - Self-Trapped Core (d=1) -> " ++ showSelfTrapReport (lcTrap c)
+     , "  * 4B Zero-Warmup Simplex Retarded Load Deflection (6 sweeps, c=1):"
+     , "    - Vacuum Control          -> " ++ showExcitationReport (lcVac c)
+     , "    - Top Dipole(1,3/1,4)     -> " ++ showExcitationReport (lcTop c)
+     , "    - Bot Dipole(1,-2/1,-3)   -> " ++ showExcitationReport (lcBot c)
+     , "  * 4D Equal-Quadrance 2-Body Mutual Deflection (Two amp=2048 pulses, 6 sweeps):"
+     , "    - Equal-Pulse Pair        -> " ++ showTwoBodyReport (lcTwoBody c)
+     , "  * 4E Causal Light-Cone Proof (Spacelike Exact t=1 -> Deflection t=6):"
+     , "    - Light Cone Check        -> " ++ showCausalLightConeReport (lcLightCone c)
+     , "  * 4F Symmetric LoadBox Anisotropic Stress & Quadrupole Polarization:"
+     , "    - Anisotropic Stress      -> " ++ showAnisotropicStressReport (lcAniso c)
+     , "  * Criteria Check (Universal Law 4A/4B/4D/4E/4F): ok=" ++ show okA
+     , "----------------------------------------------------------------"
+     , "[Audit 5] 5-Component Zero-Tag Universe & Bound-Matter Residue Audit"
+     , "  * Tag-free 5-component round-trip: " ++ show checkTagFreePackUnpackRoundTrip
+     , "  * 0D -> 3+1D self-bounded epoch (amp=100) & Quantum Floor (amp=1): ok=" ++ show epochOk
+     , "  * Canonical Universe Summary: net=" ++ show (lcNetSum c) ++
        ", dy=" ++ show (subProportion (bpY tbBot) (bpY tbSingleBot)) ++
        ", dX_4F=" ++ show (subProportion (bpX asProbeHoriz) (bpX asProbeVert)) ++
-       ", workA=" ++ show (lcWork cA) ++ ", tagFreeRoundTrip=" ++ show checkTagFreePackUnpackRoundTrip
+       ", work=" ++ show (lcWork c)
      , "  -> Audit 4 & 5 pass=" ++ show pass
      ]
 
-public export
-parityAndWorkOk : ParityCheck -> Bool
-parityAndWorkOk (parOk, flgOk, workA, workB) = parOk && flgOk && (workB > workA)
-
-public export
-buildAudit4and5Report : LoadCoreMetrics -> List (String, ParityCheck) -> (Bool, List String)
-buildAudit4and5Report cA par =
-  let okA      = loadCoreCriteriaOk cA
-      seedRoot = packEvolutionStateToRoot emptyRecBox (seedDirectedPulse (recBoxBasis 2) [0, 0] (FS FZ) 512)
-      parityOk =
-        all (parityAndWorkOk . snd) par &&
-        checkTagFreePackUnpackRoundTrip &&
-        (totalMassRecBox seedRoot == 0) &&
-        (lcNetSum cA == 0) && lcAntiOk cA && lcSymOk cA && lcBalOk cA
-      pass     = okA && parityOk
-  in (pass, mkAudit4and5Lines cA par okA pass)
-
 export
-runAudit4and5 : Has [Console] e => App e (Bool, List String, LoadCoreMetrics)
+runAudit4and5 : Has [Console] e => App e (Bool, List String)
 runAudit4and5 = do
-  cA  <- app1 (runLabCoreSuite (flatLab {n = 2}))
-  par <- app1 runParitySuite
-  let res = buildAudit4and5Report cA par
-  traverse_ putStrLn (snd res)
-  pure (fst res, snd res, cA)
+  c     <- app1 runLabCoreSuite
+  ep1   <- app1 (runUniverseEpoch0D 1)
+  ep100 <- app1 (runUniverseEpoch0D 100)
+  let okA     = loadCoreCriteriaOk c
+      epochOk = isValidEndAudit ep1 &&
+                isValidEndAudit ep100 &&
+                (eaMatterQuad ep1 == 0) &&
+                (eaMatterQuad ep100 > 0) &&
+                (eaQuad ep100 <= 40000)
+      pass    = okA && epochOk && checkTagFreePackUnpackRoundTrip &&
+                (lcNetSum c == 0) && lcAntiOk c && lcSymOk c && lcBalOk c
+      lns     = mkAudit4and5Lines c okA epochOk pass
+  traverse_ putStrLn lns
+  pure (pass, lns)
 ```

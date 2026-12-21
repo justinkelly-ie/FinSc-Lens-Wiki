@@ -11,7 +11,7 @@ import Wiki.LensSterlingSpec
 import Wiki.LensHorizonSpec
 import Wiki.LensBoundaryAudits
 import Wiki.LensLoadAudits
-import Wiki.LensRelicAudits
+import Wiki.LensResidueAudits
 import Wiki.LensFrameAudits
 
 %default total
@@ -30,11 +30,11 @@ runLensExperimentSuite quickOnly = do
   if quickOnly
     then pure (hOk && p1 && p3 && p10)
     else do
-      (p4, _, cA) <- runAudit4and5
-      (p6, _)     <- runAudit6 cA
-      (p7, _)     <- runAudit7
-      (p8, _)     <- runAudit8
-      (p9, _)     <- runFrameAudit
+      (p4, _) <- runAudit4and5
+      (p6, _) <- runAudit6
+      (p7, _) <- runAudit7
+      (p8, _) <- runAudit8
+      (p9, _) <- runFrameAudit
       pure (hOk && p1 && p3 && p10 && p4 && p6 && p7 && p8 && p9)
 
 covering
