@@ -418,7 +418,7 @@ runAudit7 = do
   pure res
 
 --------------------------------------------------------------------------------
--- AUDIT 8: DYNAMICAL PHYSICS BENCHMARKS & FALSIFICATION OF PASTED CHAT CLAIMS
+-- AUDIT 8: DYNAMICAL PHYSICS BENCHMARKS & FREEZE-OUT NON-COLLAPSE INVARIANTS
 --------------------------------------------------------------------------------
 
 ||| Zero-sum 2x2 antisymmetric edge-flux plaquette with quadrance `4 * amp^2` and net sum `0`.
@@ -509,41 +509,50 @@ audit8A3 =
 export
 audit8B : (Bool, List String)
 audit8B =
-  let dp1400 = seedBoundDipole [0, 0] [0, 1] 1400
-      rZero  = freezeDynamics 2 0   8 dp1400
-      rExh   = freezeDynamics 2 600 8 dp1400
-      chatClaimZeroBoundVanishesSpace =
-        classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rZero.residueState) == CleanVacuumCollapse ||
-        classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rExh.residueState) == CleanVacuumCollapse
+  let dp1400     = seedBoundDipole [0, 0] [0, 1] 1400
+      rZero      = freezeDynamics 2 0   8 dp1400
+      rExh       = freezeDynamics 2 600 8 dp1400
+      closeZero  = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rZero.residueState)
+      closeExh   = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rExh.residueState)
+      invFreezeOutPreservesResidue =
+        closeZero /= CleanVacuumCollapse &&
+        closeExh  /= CleanVacuumCollapse &&
+        closeNetSum closeZero == 0 &&
+        closeNetSum closeExh  == 0 &&
+        rZero.freezeReason == YieldExhausted &&
+        (ssRemYield rZero).boundSteps == 0 &&
+        stateQuadrance rZero.residueState == 7840000 &&
+        rExh.freezeReason == YieldExhausted &&
+        ssStepsUsed rExh > 0 &&
+        stateQuadrance rExh.residueState > 0
       rootDp            = packEvolutionStateToRoot emptyRecBox dp1400
-      rawMinusNormalGap = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
+      unprunedNodeSlack = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
       (unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
-      chatClaimRawNormalGapNonZero =
-        rawMinusNormalGap > 0 ||
-        ((rawMinusNormalGap == 0) == (rootDp == emptyRecBox)) ||
-        unsplitBound.boundSteps == 0
-      r20 = freezeDynamics 2 100000 8 dp1400
-      chatClaimDipoleSettlesToVacuum =
-        r20.freezeReason == NaturalCompletion ||
-        stateQuadrance r20.residueState * 2 < stateQuadrance dp1400
-      ok = all id
-             [ not chatClaimZeroBoundVanishesSpace
-             , not chatClaimRawNormalGapNonZero
-             , not chatClaimDipoleSettlesToVacuum
-             , rZero.freezeReason == YieldExhausted, (ssRemYield rZero).boundSteps == 0, stateQuadrance rZero.residueState == 7840000
-             , rExh.freezeReason == YieldExhausted, ssStepsUsed rExh > 0, stateQuadrance rExh.residueState > 0
-             , r20.freezeReason == StepHorizonReached, stateQuadrance r20.residueState * 100 >= stateQuadrance dp1400 * 90
-             ]
-      lns = [ "  * 8-B Falsification of Claims (each claim MUST evaluate False): ok=" ++ show ok
-            , "    - Claim \"GohBound=0 vanishes space to []\" -> " ++ show chatClaimZeroBoundVanishesSpace ++
-              " (counterexample: YieldExhausted Q_0=" ++ show (stateQuadrance rZero.residueState) ++
+      invZeroPrunedSupportBound =
+        unprunedNodeSlack == 0 &&
+        rootDp /= emptyRecBox &&
+        unsplitBound.boundSteps > 0
+      rHoriz = freezeDynamics 2 100000 8 dp1400
+      invSeparatedDipolePersists =
+        rHoriz.freezeReason == StepHorizonReached &&
+        stateQuadrance rHoriz.residueState * 100 >= stateQuadrance dp1400 * 90 &&
+        stateNetSum rHoriz.residueState == 0
+      closeTag =
+        case closeExh of
+          CleanVacuumCollapse          => "CleanVacuumCollapse"
+          FrozenAtHorizon t _ wk netS  =>
+            "FrozenAtHorizon(time=" ++ show t ++ ", work=" ++ show wk ++ ", net=" ++ show netS ++ ")"
+      ok  = invFreezeOutPreservesResidue && invZeroPrunedSupportBound && invSeparatedDipolePersists
+      lns = [ "  * 8-B Freeze-Out, Zero-Pruning & Separated-Dipole Persistence Invariants: ok=" ++ show ok
+            , "    - YieldExhausted preserves non-zero residue: ok=" ++ show invFreezeOutPreservesResidue ++
+              " (Q_0=" ++ show (stateQuadrance rZero.residueState) ++
               ", Q_exh=" ++ show (stateQuadrance rExh.residueState) ++
-              ", close=" ++ show (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rExh.residueState)) ++ ")"
-            , "    - Claim \"GohBound is raw-vs-normal gap; gap=0 => []\" -> " ++ show chatClaimRawNormalGapNonZero ++
-              " (counterexample: separated gap=" ++ show rawMinusNormalGap ++ " on " ++ show (recBoxNodeCount rootDp) ++
-              " nodes /= [], unsplit scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"
-            , "    - Claim \"FinSc-Space dynamics reconciles separated pairs to []\" -> " ++ show chatClaimDipoleSettlesToVacuum ++
-              " (counterexample: 8-sweep reason=" ++ show r20.freezeReason ++ ", Q8=" ++ show (stateQuadrance r20.residueState) ++
+              ", close=" ++ closeTag ++ ")"
+            , "    - Canonical zero-pruning & positive active-support GohBound: ok=" ++ show invZeroPrunedSupportBound ++
+              " (slack=" ++ show unprunedNodeSlack ++ " on " ++ show (recBoxNodeCount rootDp) ++
+              " nodes, scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"
+            , "    - Separated dipole persists under local causal evolution: ok=" ++ show invSeparatedDipolePersists ++
+              " (8-sweep reason=" ++ show rHoriz.freezeReason ++ ", Q8=" ++ show (stateQuadrance rHoriz.residueState) ++
               "/" ++ show (stateQuadrance dp1400) ++ ")"
             ]
   in (ok, lns)
@@ -557,7 +566,7 @@ buildAudit8Report =
       (okB, lnsB) = audit8B
       pass = ok1 && ok2 && ok3 && okB
       lines = [ "----------------------------------------------------------------"
-              , "[Audit 8] Dynamical Physics Benchmarks & Falsification of Chat Claims"
+              , "[Audit 8] Dynamical Physics Benchmarks & Freeze-Out Non-Collapse Invariants"
               , ln1
               , ln2
               , ln3

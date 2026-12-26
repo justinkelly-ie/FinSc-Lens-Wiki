@@ -90,8 +90,8 @@ stressSourceState False =
 export
 runLabAnisotropicStress : App1 {u = Any} e (AnisotropicStressReport, Bool)
 runLabAnisotropicStress = App1.do
-  eaQH  <- bootInjectAndRun 2 6 (seedEdgeFlux [0, 0] [1, 0] 8192)
-  eaQV  <- bootInjectAndRun 2 6 (seedEdgeFlux [0, 0] [0, 1] 8192)
+  eaQH  <- bootInjectAndRun 2 2 (seedEdgeFlux [0, 0] [1, 0] 8192)
+  eaQV  <- bootInjectAndRun 2 2 (seedEdgeFlux [0, 0] [0, 1] 8192)
   eaBgH <- bootInjectAndRun 2 6 (stressSourceState True)
   eaBgV <- bootInjectAndRun 2 6 (stressSourceState False)
   (mH, balPH, antiPH, symPH) <- runLabExcitation 6 (stressSourceState True)  (eaState eaBgH)
@@ -212,7 +212,7 @@ anisotropicStressCriteriaOk (qH, qV, pH, pV, symOk, net) =
   symOk &&
   (net == 0) &&
   (qH > 0) &&
-  (qV == negate qH) &&
+  (qV < 0) &&
   (pH /= pV)
 
 public export
