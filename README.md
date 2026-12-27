@@ -6,6 +6,8 @@ title: FinSc-Lens-Wiki README
 
 **Literate Idris 2 specifications, `QTT 0` proofs, and multi-observer experimental suites for [`FinSc-Lens`](../FinSc-Lens).**
 
+> **Overview Essay:** [Arc I.4 — Observing a Closed Universe](https://justinkelly-ie.github.io/2026/12/20/observing-a-closed-universe-without-breaking-it.html) · [Wiki & Proof Index](https://justinkelly-ie.github.io/wiki/)
+
 ## Pages & Experiment Modules
 
 - [`LensSterlingSpec.md`](Library/Wiki/LensSterlingSpec.md) — Overview of `FinSc-Lens` and full Sterling Definition Audit across `Horizons`, `Measurements`, and `Lab` (`StepTel`, `EndAudit`, `Universe` runners).
