@@ -103,7 +103,7 @@ freezeDynamics :
   EvolutionState ->
   SolidifiedStream EvolutionState
 freezeDynamics minDim budget steps =
-  freezeStateStreamWith (MkGohBound budget) steps (stepDynamicsStream minDim)
+  freezeStateStreamWith budget steps (stepDynamicsStream minDim)
 
 export
 collectPacedWork : Nat -> EvolutionState -> PacedWorkStats
@@ -126,7 +126,7 @@ export
 runZ12ThrottledRace : (Bool, Nat, Nat, Nat, Nat)
 runZ12ThrottledRace =
   let (gb12, _) = selfBoundOfRecBox (spreadZ 12)
-      quota  = gb12.boundSteps * 40
+      quota  = gb12 * 40
       dp1    = seedBoundDipole [4, 5] [4, 6] 1
       dp8192 = seedBoundDipole [4, 5] [4, 6] 8192
       rFast  = freezeDynamics 2 quota 12 dp1
@@ -141,7 +141,7 @@ auditCoupledSourceFlow =
   let eSrc0 : Configuration
       eSrc0 = wrapRecBox (mkRecBoxCoord [0, 8]) + wrapRecBox (mkRecBoxCoord [0, -4]) + wrapRecBox (mkRecBoxCoord [0, 0])
       stepF = stepCoupledSourceFlow 2 50
-      qBud  = MkGohBound 10000
+      qBud  = the Nat 10000
       s1    = (freezeStateStreamWith qBud 1 stepF (neutral, eSrc0)).residueState
       s2    = (freezeStateStreamWith qBud 1 stepF s1).residueState
       s3    = (freezeStateStreamWith qBud 1 stepF s2).residueState
@@ -161,9 +161,8 @@ auditCoupledSourceFlow =
 export
 runResidueCycle : (qAmp : BoxInt) -> SupportResidue -> (SupportResidue, Nat, Nat, BoxInt, Bool)
 runResidueCycle qAmp eSrc =
-  let (yBound, sBud) = selfBoundOfRecBox eSrc
-      bnd    = yBound.boundSteps
-      rCyc   = freezeStateStreamWith (MkGohBound (bnd * 25)) (max 4 sBud)
+  let (bnd, sBud) = selfBoundOfRecBox eSrc
+      rCyc   = freezeStateStreamWith (bnd * 25) (max 4 sBud)
                                      (stepCoupledSourceFlow 2 qAmp)
                                      (neutral, the Configuration (castSupportRecBox eSrc))
       uOut   = fst rCyc.residueState
@@ -209,7 +208,7 @@ auditActiveUniversePair =
   let seam       = polarityBox (seedEdgeFlux [0, 0] [1, 0] 1 <+> seedEdgeFlux [0, 1] [1, 1] 1)
       uA0        = seedEdgeFlux [0, 0] [1, 0] 200 <+> seedEdgeFlux [0, 1] [1, 1] 120
       qA0        = stateQuadrance uA0
-      qBud       = MkGohBound 10000
+      qBud       = the Nat 10000
       stepPair   = stepCoupledUniversePair 2 seam 50
       (uA3, uB3) = (freezeStateStreamWith qBud 3 stepPair (uA0, neutral)).residueState
       (uA6, uB6) = (freezeStateStreamWith qBud 3 stepPair (uA3, uB3)).residueState
@@ -446,10 +445,10 @@ audit8A1 =
       skSkB    = ssSkipsUsed rSkB
       resSk    = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox rSkB.residueState))
       ok = all id
-             [ classifyUniverseClose (packEvolutionStateToRoot emptyRecBox symBath) == CleanVacuumCollapse
+             [ isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox symBath))
              , rSymB.freezeReason == NaturalCompletion, ssStepsUsed rSymB == 0
              , stateQuadrance symBath == 0
-             , classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rSkB.residueState) /= CleanVacuumCollapse
+             , not (isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rSkB.residueState)))
              , ssStepsUsed rSkB == 8, skSkB > 0, stateQuadrance rSkB.residueState > 0
              , stateNetSum rSkB.residueState == 0
              , resSk /= emptyRecBox
@@ -515,12 +514,12 @@ audit8B =
       closeZero  = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rZero.residueState)
       closeExh   = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rExh.residueState)
       invFreezeOutPreservesResidue =
-        closeZero /= CleanVacuumCollapse &&
-        closeExh  /= CleanVacuumCollapse &&
+        not (isCleanVacuumClose closeZero) &&
+        not (isCleanVacuumClose closeExh) &&
         closeNetSum closeZero == 0 &&
         closeNetSum closeExh  == 0 &&
         rZero.freezeReason == YieldExhausted &&
-        (ssRemYield rZero).boundSteps == 0 &&
+        ssRemYield rZero == 0 &&
         stateQuadrance rZero.residueState == 7840000 &&
         rExh.freezeReason == YieldExhausted &&
         ssStepsUsed rExh > 0 &&
@@ -531,17 +530,17 @@ audit8B =
       invZeroPrunedSupportBound =
         unprunedNodeSlack == 0 &&
         rootDp /= emptyRecBox &&
-        unsplitBound.boundSteps > 0
+        unsplitBound > 0
       rHoriz = freezeDynamics 2 100000 8 dp1400
       invSeparatedDipolePersists =
         rHoriz.freezeReason == StepHorizonReached &&
         stateQuadrance rHoriz.residueState * 100 >= stateQuadrance dp1400 * 90 &&
         stateNetSum rHoriz.residueState == 0
       closeTag =
-        case closeExh of
-          CleanVacuumCollapse          => "CleanVacuumCollapse"
-          FrozenAtHorizon t _ wk netS  =>
-            "FrozenAtHorizon(time=" ++ show t ++ ", work=" ++ show wk ++ ", net=" ++ show netS ++ ")"
+        let (t, wk, netS, _) = closeExh
+        in if isCleanVacuumClose closeExh
+             then "CleanVacuumCollapse"
+             else "FrozenAtHorizon(time=" ++ show t ++ ", work=" ++ show wk ++ ", net=" ++ show netS ++ ")"
       ok  = invFreezeOutPreservesResidue && invZeroPrunedSupportBound && invSeparatedDipolePersists
       lns = [ "  * 8-B Freeze-Out, Zero-Pruning & Separated-Dipole Persistence Invariants: ok=" ++ show ok
             , "    - YieldExhausted preserves non-zero residue: ok=" ++ show invFreezeOutPreservesResidue ++
@@ -550,7 +549,7 @@ audit8B =
               ", close=" ++ closeTag ++ ")"
             , "    - Canonical zero-pruning & positive active-support GohBound: ok=" ++ show invZeroPrunedSupportBound ++
               " (slack=" ++ show unprunedNodeSlack ++ " on " ++ show (recBoxNodeCount rootDp) ++
-              " nodes, scalarKey(1) boundSteps=" ++ show unsplitBound.boundSteps ++ ")"
+              " nodes, scalarKey(1) boundSteps=" ++ show unsplitBound ++ ")"
             , "    - Separated dipole persists under local causal evolution: ok=" ++ show invSeparatedDipolePersists ++
               " (8-sweep reason=" ++ show rHoriz.freezeReason ++ ", Q8=" ++ show (stateQuadrance rHoriz.residueState) ++
               "/" ++ show (stateQuadrance dp1400) ++ ")"

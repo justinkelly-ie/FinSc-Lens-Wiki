@@ -18,17 +18,17 @@ import FinScLens.Measurements
 
 ## 1. `Observer = Time` Freeze-Out & `streamGohDivisorFactors` Streams
 
-`observeHorizonFreeze` runs a constant-work observer stream under both `GohBound` and `spec.budgetCap` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` consumes `streamGohDivisorFactors n`, multiplying only irreducible Cigler–Herbig cyclotomic divisor yields `Psi_d(x)` via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
+`observeHorizonFreeze` runs a constant-work observer stream under `hsBudgetCap spec` (`budgetCap` governing step exhaustion cleanly with no hardcoded cap). Meanwhile `freezeGohSpreadStream n` consumes `streamGohDivisorFactors n`, multiplying only irreducible Cigler–Herbig cyclotomic divisor yields `Psi_d(x)` via Cauchy multiplication while composite non-divisor `StreamSkip` ticks consume zero `GohBound`:
 
 ```idris
 public export
 0 prfLensHorizonQuick :
-  (let h8  = MkHorizonSpec (BoundedTime 8) 1 8
+  (let h8 = the HorizonSpec (BoundedTime 8, 1, 8)
        (_, _, cyc, wrk, rsn) = observeHorizonFreeze h8 3
    in (cyc == 2) &&
       (wrk == 6) &&
       (rsn == YieldExhausted) &&
-      (classifyUniverseClose emptyRecBox == CleanVacuumCollapse)) = True
+      isCleanVacuumClose (classifyUniverseClose emptyRecBox)) = True
 prfLensHorizonQuick = Refl
 ```
 

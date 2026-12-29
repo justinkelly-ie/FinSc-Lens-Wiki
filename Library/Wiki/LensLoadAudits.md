@@ -14,6 +14,67 @@ import FinScLens
 --------------------------------------------------------------------------------
 
 public export
+ExcitationReport : Type
+ExcitationReport = (BandProbe, QuadSummary, Nat)
+
+public export
+erProbe : ExcitationReport -> BandProbe
+erProbe (p, _, _) = p
+
+public export
+erQuad : ExcitationReport -> QuadSummary
+erQuad (_, q, _) = q
+
+public export
+erWork : ExcitationReport -> Nat
+erWork (_, _, w) = w
+
+public export
+showExcitationReport : ExcitationReport -> String
+showExcitationReport (p, q, w) =
+  "Excitation(probe=" ++ showBandProbe p ++ ", quad=" ++ show q ++ ", work=" ++ show w ++ ")"
+
+public export
+SelfTrapReport : Type
+SelfTrapReport = (QuadSummary, Proportion, Nat)
+
+public export
+showSelfTrapReport : SelfTrapReport -> String
+showSelfTrapReport (q, sh, w) =
+  "SelfTrap(quad=" ++ show q ++ ", coreShare=" ++ show sh ++ ", work=" ++ show w ++ ")"
+
+public export
+TwoBodyReport : Type
+TwoBodyReport = (BandProbe, BandProbe, BandProbe, BoxInt, QuadSummary)
+
+public export
+showTwoBodyReport : TwoBodyReport -> String
+showTwoBodyReport (b, t, s, l, q) =
+  "TwoBody(bot=" ++ showBandProbe b ++ ", top=" ++ showBandProbe t ++
+  ", singleBot=" ++ showBandProbe s ++ ", linBotSy=" ++ show l ++ ", quad=" ++ show q ++ ")"
+
+public export
+CausalLightConeReport : Type
+CausalLightConeReport = (Bool, Proportion, BandProbe, Proportion, BandProbe)
+
+public export
+showCausalLightConeReport : CausalLightConeReport -> String
+showCausalLightConeReport (ex, ev, ed, lv, ld) =
+  "LightCone(spacelikeExact=" ++ show ex ++ ", earlyVacX=" ++ show ev ++
+  ", earlyDp=" ++ showBandProbe ed ++ ", lateVacX=" ++ show lv ++ ", lateDp=" ++ showBandProbe ld ++ ")"
+
+public export
+AnisotropicStressReport : Type
+AnisotropicStressReport = (BoxInt, BoxInt, BandProbe, BandProbe, Bool, BoxInt)
+
+public export
+showAnisotropicStressReport : AnisotropicStressReport -> String
+showAnisotropicStressReport (qH, qV, pH, pV, sym, net) =
+  "AnisoStress(qH=" ++ show qH ++ ", qV=" ++ show qV ++
+  ", probeH=" ++ showBandProbe pH ++ ", probeV=" ++ showBandProbe pV ++
+  ", symLoad=" ++ show sym ++ ", net=" ++ show net ++ ")"
+
+public export
 staticQuad : EndAudit -> QuadSummary
 staticQuad ea = mkQuadSummary (eaQuad ea) (eaQuad ea) (eaQuad ea) (eaNetSum ea)
 
@@ -36,7 +97,8 @@ runLabExcitationAxis :
   App1 {u = Any} e (ExcitationReport, Bool, Bool, Bool)
 runLabExcitationAxis axisT steps excSeed extraBg bgState = App1.do
   (ea, quad, work, balOk) <- bootInjectAndRunTel 2 steps (extraBg <+> excSeed)
-  let eRep = measureBandAxis axisT (-3) 4 (eaState ea) bgState quad work
+  let eRep : ExcitationReport
+      eRep = (measureBandAxis axisT (-3) 4 (eaState ea) bgState, quad, work)
   App1.pure (eRep, balOk, eaAntiOk ea, eaSymOk ea)
 
 export
@@ -56,8 +118,10 @@ runLabTwoBody bothPulses = App1.do
   let seed = seedDirectedPulse [0, -2] (FS FZ) 2048 <+>
              (if bothPulses then seedDirectedPulse [0, 2] (FS FZ) 2048 else neutral)
   (ea, quad, _, balOk) <- bootInjectAndRunTel 2 6 seed
-  let botRep = measureBandAxis (axisAtom 1) (-100) 0 (eaState ea) neutral quad 0
-      topRep = measureBandAxis (axisAtom 1) 1 100 (eaState ea) neutral quad 0
+  let botRep : ExcitationReport
+      botRep = (measureBandAxis (axisAtom 1) (-100) 0 (eaState ea) neutral, quad, 0)
+      topRep : ExcitationReport
+      topRep = (measureBandAxis (axisAtom 1) 1 100 (eaState ea) neutral, quad, 0)
   App1.pure (botRep, topRep, eaNetSum ea, (eaAntiOk ea, eaSymOk ea, balOk))
 
 export
@@ -73,10 +137,10 @@ runLabLightCone vRep6 tRep6 = App1.do
   let exactSl = bandsEqualInBox [-4, -3] [4, 3] (eaState eaDp1) (eaState eaBg1) (eaState eaVac1)
       balOk   = eaBalOk eaVac1 && eaBalOk eaBg1 && eaBalOk eaDp1
       symOk   = eaSymOk eaVac1 && eaSymOk eaBg1 && eaSymOk eaDp1
-      wVac1   = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaVac1) neutral (staticQuad eaVac1) 0
-      wDp1    = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaDp1)  (eaState eaBg1) (staticQuad eaDp1) 0
+      wVac1   = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaVac1) neutral
+      wDp1    = measureBandAxis (axisAtom 1) (-3) 4 (eaState eaDp1)  (eaState eaBg1)
   App1.pure (( exactSl
-             , bpX (erProbe wVac1), erProbe wDp1
+             , bpX wVac1, wDp1
              , bpX (erProbe vRep6), erProbe tRep6 ),
              balOk, symOk)
 

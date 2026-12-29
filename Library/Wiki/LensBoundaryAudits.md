@@ -39,7 +39,7 @@ requireNaturalCompletion rep@(tm, _, cyc, _, rsn) =
 export
 runUniverseGuardedSplitBoundary :
   Has [Exception UniverseErr] e =>
-  String -> BoxInt -> BoxInt -> App e CloseOutcome
+  String -> BoxInt -> BoxInt -> App e CloseSummary
 runUniverseGuardedSplitBoundary settingTxt wA wB = do
   Element payload _ <- validateAndDecodeSetting settingTxt
   Element _ _       <- requireBalancedSplit wA wB
@@ -60,7 +60,7 @@ runUniverseHorizonProbe spec crossingPayload = do
       p30  = mkRecBoxCoord [30, 30]
       lens = MkExternalLens
                (lookupMatterAt p50)
-               (blackShift validSpec.retroDepth)
+               (blackShift (hsRetroDepth validSpec))
                emptyRecBox
                (\zoomed =>
                   let workPerCycle = swWorkSteps (streamPeelWorkRecBox zoomed)
@@ -88,12 +88,15 @@ runAudit1 : Has [Console] e => App e (Bool, List String)
 runAudit1 = do
   let h = "----------------------------------------------------------------"
   let t = "[Audit 1] 0D Root Conservation & Boundary Exception Guard"
-  out0 <- handle (the (App (UniverseErr :: e) (Either UniverseErr CloseOutcome))
+  out0 <- handle (the (App (UniverseErr :: e) (Either UniverseErr CloseSummary))
                     (Right <$> runUniverseGuardedSplitBoundary protonSettingText 1 (-1)))
                  pure
                  (pure . Left)
-  let collapseOk = out0 == Right CleanVacuumCollapse
-  let renderRes  = either (\err => "UNEXPECTED_ERR:" ++ show err) show
+  let collapseOk = either (\_ => False) isCleanVacuumClose out0
+  let resText    = case out0 of
+                     Left err => "UNEXPECTED_ERR:" ++ show err
+                     Right (tm, wk, net, rt) =>
+                       "CloseSummary(time=" ++ show tm ++ ", work=" ++ show wk ++ ", net=" ++ show net ++ ", text=" ++ renderRecBox rt ++ ")"
 
   caughtBadText <- catchUniverseErr
                      (validateAndDecodeSetting "{broken_multiset")
@@ -104,7 +107,7 @@ runAudit1 = do
                         (\case UnbalancedVacuumSplitError net => net == 3; _ => False)
 
   caughtOpenHorizon <- catchUniverseErr
-                         (runUniverseHorizonProbe (MkHorizonSpec OpenFuture 0 10) protonRecBox)
+                         (runUniverseHorizonProbe (OpenFuture, 0, 10) protonRecBox)
                          (\case InvalidHorizonSpecError _ => True; _ => False)
 
   let specTxt = encodeZoomSpec (blackShift 2) (redShift 1) protonRecBox
@@ -134,7 +137,7 @@ runAudit1 = do
   let pass = collapseOk && caughtBadText && caughtUnbalanced && caughtOpenHorizon && zoomSpecOk && caughtBadZoomSpec && closeSpecOk
   let lines = [ h
               , t
-              , "  * Coincident 0D collapse: " ++ renderRes out0
+              , "  * Coincident 0D collapse: " ++ resText
               , "  * Boundary Dec guard caught InvalidMultisetTextError : " ++ show caughtBadText
               , "  * Boundary Zero-Sum guard caught UnbalancedSplitError : " ++ show caughtUnbalanced
               , "  * Boundary Horizon Dec guard caught InvalidHorizonSpecError: " ++ show caughtOpenHorizon
