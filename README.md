@@ -10,7 +10,7 @@ title: FinSc-Lens-Wiki README
 
 ## Pages & Experiment Modules
 
-- [`LensSterlingSpec.md`](Library/Wiki/LensSterlingSpec.md) — Overview of `FinSc-Lens` and full Sterling Definition Audit across `Horizons`, `Measurements`, and `Lab` (`StepTel`, `EndAudit`, `Universe` runners).
+- [`LensSterlingSpec.md`](Library/Wiki/LensSterlingSpec.md) — Overview of `FinSc-Lens` and full Sterling Definition Audit across `Lenses` (`zoomTime`/`zoomSpace`, `packZoomSpec`), `Horizons`, `Measurements`, and `Lab` (`EndAudit`, `Universe` & coupled seam/reservoir runners).
 - [`LensHorizonSpec.md`](Library/Wiki/LensHorizonSpec.md) — Literate walkthrough and `QTT 0 Refl` + runtime proofs covering `Observer = Time` horizons, Goh spread stream freeze-out, quenched `SupportResidue` skeletons, and exact `Proportion` / `Rotor` external readouts.
 - [`LensBoundaryAudits.md`](Library/Wiki/LensBoundaryAudits.md) — Audits 1 & 3: 0D root conservation, `Dec`/`Subset` boundary guards (`InvalidMultisetTextError`, `UnbalancedVacuumSplitError`, `InvalidHorizonSpecError`), `RetroTime` freeze cutoffs, and non-interfering `ExternalLens` / `PureObservation`.
 - [`LensLoadAudits.md`](Library/Wiki/LensLoadAudits.md) — Audits 4 & 5: causal `1`-hop interaction load self-trapping, equal-quadrance 2-body deflection, `c = 1` spacelike light-cone proof, anisotropic stress quadrupole, and 5-component `Universe` + bound-matter residue audit across `amp = 1` and `amp = 100`.

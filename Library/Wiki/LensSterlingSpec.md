@@ -30,9 +30,8 @@ Following *Rebuilding Pure Mathematics*, each named `data`, `record`, or alias i
 | `QuadSummary`              | `FinScLens.Measurements` — `Box BoxInt (Fin 4)` (`0 = initQ`, `1 = finalQ`, `2 = maxQ`, `3 = netSum`)                               | **Yes**              | **Recognition:** `isValidQuadSummary` (`isValidQuadBounds`). **Equality:** derived from `Box` (`Eq QuadSummary`, `Show`).                                                          |
 | `BandProbe`                | `FinScLens.Measurements` — `(Proportion, Proportion, BoxInt)`                                                                             | **Yes**              | **Recognition:** `isValidBandProbe` (`isAffineRatio` on `bpX`, `bpY`). **Equality:** tuple `Eq BandProbe` & `Show`.                                                               |
 | `StarCurvatureReport m`    | `FinScLens.Measurements` — `(Box BoxInt (Fin m), Box BoxInt (Fin m), BoxInt, Proportion)` tuple alias    | **Yes**              | **Recognition:** `isValidStarCurvatureReport` (`m >= 3`, `A_i > 0` non-degenerate faces + affine `Proportion`). **Equality:** inherited tuple `Eq`, `Ord`, and `Show`.      |
-| `StepTel`                  | `FinScLens.Lab` — `(BoxInt, Nat, Bool)`                                                                                                   | **Yes**              | **Recognition:** `isValidStepTel` (`stQuad >= 0 && stBalOk`). **Equality:** tuple `Eq StepTel` & `Show`.                                                                           |
 | `EndAudit`                 | `FinScLens.Lab` — `(EvolutionState, BoxInt, Bool, BoxInt)` tuple alias                                                                    | **Yes**              | **Recognition:** `isValidEndAudit` (`isCanonicalEvolutionState`, `eaMatterQuad >= 0`, derived `eaQuad`/`eaAntiOk`/`eaSymOk` + `eaBalOk`, `eaNetSum == 0`). **Equality:** inherited tuple `Eq` & `Show`. |
-| `ExternalLens c src out`   | `FinScLens.Lenses` — `(focus, spaceShift, timeShift, project)`                                                                            | **No (Procedure)**     | Bundles passive focus/projection functions and `(spaceShift, timeShift)` zoom coordinates; `observeLinearWith` / `observeClosedLens` emit `PureObservation`.                       |
+| `ExternalLens c src out`   | `FinScLens.Lenses` — `(focus, spaceShift, timeShift, project)` + `zoomSpace`/`zoomTime` & `packZoomSpec`                                  | **No (Procedure)**     | Bundles passive focus/projection functions and `(spaceShift, timeShift)` zoom coordinates; `observeLinearWith` / `observeClosedLens` emit Layer 1 `PureObservation`.               |
 
 ## Compile-Time `QTT 0` Sterling Verification
 
@@ -56,9 +55,10 @@ public export
        prBad  : BandProbe; prBad  = (pBad, pOk, z0)
        rvOk   : StarCurvatureReport 3; rvOk   = (fromSeqBox {n = 3} [4, 4, 4], fromSeqBox {n = 3} [16, 16, 16], z0, MkProportion 0 1)
        rvBad  : StarCurvatureReport 3; rvBad  = (fromSeqBox {n = 3} [0, 4, 4], fromSeqBox {n = 3} [16, 16, 16], z0, MkProportion 0 1)
-       tel    : StepTel; tel    = (MkBoxInt 400, 4, True)
        lensOk = case observeLinearWith (homogPolyLens 2 100 13) (spreadZ 2) of
                   MkPureObs _ polyVal _ => polyVal == evalHomogPoly 2 (spreadZ 2) 100 13
+       zoomOk = unpackZoomSpec (packZoomSpec (blackShift 1) (redShift 1) (spreadZ 2)) ==
+                  Just (blackShift 1, redShift 1, spreadZ 2)
    in (hSpec == hSpec) &&
       (hObs == hObs) &&
       isCleanVacuumClose clsVac &&
@@ -73,12 +73,11 @@ public export
       not (isValidHorizonSpec (OpenFuture, 0, 2)) &&
       not (isValidHorizonSpec (StaticTime 4 0, 0, 2)) &&
       isBalancedSplit (5, -5) &&
-      (tel == tel) &&
-      isValidStepTel tel &&
       isValidStarCurvatureReport rvOk &&
       not (isValidStarCurvatureReport rvBad) &&
       (rvOk == rvOk) &&
-      lensOk) = True
+      lensOk &&
+      zoomOk) = True
 prfLensSterlingSuite = Refl
 
 public export

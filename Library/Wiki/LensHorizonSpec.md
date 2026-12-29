@@ -42,7 +42,7 @@ Unlike integer-scaled milli/percentage approximations, `fieldCoreQuadranceShare`
 public export
 checkLensHorizonAndReadoutSuite : Bool
 checkLensHorizonAndReadoutSuite =
-  let (r6, b6, y6, s6, f6) = freezeGohSpreadStream 6
+  let frz6 = freezeGohSpreadStream 6
       dp2  = seedBoundDipole [0, 0] [0, 1] 10
       shr = fieldCoreQuadranceShare [-1, -1] [1, 2] dp2
       dp3  = seedBoundDipole [1, 0, 0] [0, 0, 1] 2
@@ -63,11 +63,11 @@ checkLensHorizonAndReadoutSuite =
       spoke4 (FS (FS FZ))     = [-1, 0]
       spoke4 (FS (FS (FS _))) = [0, -1]
       rv4   = observeStarCurvature 1 (mkRecBoxCoord [0, 0]) (mkRecBoxCoord . spoke4) neutral
-  in (r6 == spreadZ 6) &&
-     (y6 == 4) &&
-     (s6 == 6) &&
-     (y6 <= b6) &&
-     (f6 == NaturalCompletion) &&
+  in (frz6.residueState == spreadZ 6) &&
+     (ssYieldsUsed frz6 == 4) &&
+     (ssStepsUsed frz6 == 6) &&
+     (ssYieldsUsed frz6 + ssRemYield frz6 == fst (selfBoundOfRecBox (spreadZ 6))) &&
+     (frz6.freezeReason == NaturalCompletion) &&
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
      (metricQuadrance g3 rot3 == nB * nB * metricQuadrance g3 raw3) &&

@@ -251,11 +251,15 @@ auditGohSpreadPoly =
       homogOk     = all (\y => let MkQuadraticTriple _ by _ = pythPowerTriple y gohBaseGenerator
                                in evalHomogPoly y (spreadZ y) numG denG == 4 * by * by)
                         (the (List Nat) [1, 2, 3, 4])
-      (resZ6,  yBound6,  yUsed6,  sUsed6,  fReason6)  = freezeGohSpreadStream 6
-      (resZ10, yBound10, yUsed10, sUsed10, fReason10) = freezeGohSpreadStream 10
+      frz6    = freezeGohSpreadStream 6
+      frz10   = freezeGohSpreadStream 10
+      yBound6  = ssYieldsUsed frz6 + ssRemYield frz6
+      yBound10 = ssYieldsUsed frz10 + ssRemYield frz10
+      yUsed10  = ssYieldsUsed frz10
+      sUsed10  = ssStepsUsed frz10
       frzOk = all id
-        [ resZ6 == z6, yUsed6 == 4, sUsed6 == 6, yUsed6 <= yBound6, fReason6 == NaturalCompletion
-        , resZ10 == z10, yUsed10 == 4, sUsed10 == 10, yUsed10 <= yBound10, fReason10 == NaturalCompletion
+        [ frz6.residueState == z6, ssYieldsUsed frz6 == 4, ssStepsUsed frz6 == 6, ssYieldsUsed frz6 <= yBound6, frz6.freezeReason == NaturalCompletion
+        , frz10.residueState == z10, yUsed10 == 4, sUsed10 == 10, yUsed10 <= yBound10, frz10.freezeReason == NaturalCompletion
         ]
       (selfTimeOk, _, cycDil, cycDen, sDen) = runZ12ThrottledRace
       (coupledOk, qU3, qU6)                 = auditCoupledSourceFlow
