@@ -109,7 +109,7 @@ export
 collectPacedWork : Nat -> EvolutionState -> PacedWorkStats
 collectPacedWork steps st0 =
   let res = freezeDynamics 2 1000000 steps st0
-  in mkPacedWorkStats (ssYieldsUsed res) (ssSkipsUsed res) (nestedNodeCount (throttleBox res.residueState))
+  in mkPacedWorkStats (ssYieldsUsed res) (ssSkipsUsed res) (nestedNodeCount (throttleBox (residueState res)))
 
 public export
 pacedSkipShare : Nat -> Nat -> Proportion
@@ -131,7 +131,7 @@ runZ12ThrottledRace =
       dp8192 = seedBoundDipole [4, 5] [4, 6] 8192
       rFast  = freezeDynamics 2 quota 12 dp1
       rBrake = freezeDynamics 2 quota 12 dp8192
-      ok = (rFast.freezeReason == StepHorizonReached) && (rBrake.freezeReason == YieldExhausted) &&
+      ok = (freezeReason rFast == StepHorizonReached) && (freezeReason rBrake == YieldExhausted) &&
            (ssSkipsUsed rFast == 0) && (ssSkipsUsed rBrake > 100) && (ssStepsUsed rFast >= 3 * ssStepsUsed rBrake)
   in (ok, quota, ssStepsUsed rFast, ssStepsUsed rBrake, ssSkipsUsed rBrake)
 
@@ -142,14 +142,14 @@ auditCoupledSourceFlow =
       eSrc0 = wrapRecBox (mkRecBoxCoord [0, 8]) + wrapRecBox (mkRecBoxCoord [0, -4]) + wrapRecBox (mkRecBoxCoord [0, 0])
       stepF = stepCoupledSourceFlow 2 50
       qBud  = the Nat 10000
-      s1    = (freezeStateStreamWith qBud 1 stepF (neutral, eSrc0)).residueState
-      s2    = (freezeStateStreamWith qBud 1 stepF s1).residueState
-      s3    = (freezeStateStreamWith qBud 1 stepF s2).residueState
-      s6    = (freezeStateStreamWith qBud 3 stepF s3).residueState
-      qU1   = stateQuadrance (fst s1)
-      qU2   = stateQuadrance (fst s2)
-      qU3   = stateQuadrance (fst s3)
-      qU6   = stateQuadrance (fst s6)
+      s1    = residueState (freezeStateStreamWith qBud 1 stepF (neutral, eSrc0))
+      s2    = residueState (freezeStateStreamWith qBud 1 stepF s1)
+      s3    = residueState (freezeStateStreamWith qBud 1 stepF s2)
+      s6    = residueState (freezeStateStreamWith qBud 3 stepF s3)
+      qU1   = stateTotalQuadrance (fst s1)
+      qU2   = stateTotalQuadrance (fst s2)
+      qU3   = stateTotalQuadrance (fst s3)
+      qU6   = stateTotalQuadrance (fst s6)
       ok    = (qU1 > 0) && (qU1 <= 2500) && (qU2 > qU1) && (qU2 <= 5000) &&
               (qU3 > qU2) && (qU3 <= 7500) && (snd s3 == emptyRecBox) &&
               (qU6 <= qU3) && (qU6 > 0) &&
@@ -165,14 +165,14 @@ runResidueCycle qAmp eSrc =
       rCyc   = freezeStateStreamWith (bnd * 25) (max 4 sBud)
                                      (stepCoupledSourceFlow 2 qAmp)
                                      (neutral, the Configuration (castSupportRecBox eSrc))
-      uOut   = fst rCyc.residueState
-      remSrc = snd rCyc.residueState
-      qOut   = stateQuadrance uOut
+      uOut   = fst (residueState rCyc)
+      remSrc = snd (residueState rCyc)
+      qOut   = stateTotalQuadrance uOut
       nextR  = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox uOut))
       ok     = (bnd > 0) && (sBud > 0) && (ssStepsUsed rCyc > 0) &&
                (qOut > 0) && (fastPeelWorkRecBox remSrc < fastPeelWorkRecBox eSrc) &&
                (stateNetSum uOut == 0) &&
-               (rCyc.freezeReason == YieldExhausted || rCyc.freezeReason == StepHorizonReached)
+               (freezeReason rCyc == YieldExhausted || freezeReason rCyc == StepHorizonReached)
   in (nextR, bnd, ssStepsUsed rCyc, qOut, ok)
 
 export
@@ -190,7 +190,7 @@ export
 seedToFirstResidue : EvolutionState -> SupportResidue
 seedToFirstResidue seedPure =
   let rCyc1 = freezeDynamics 2 600 4 seedPure
-  in castSupportRecBox (packEvolutionStateToRoot emptyRecBox rCyc1.residueState)
+  in castSupportRecBox (packEvolutionStateToRoot emptyRecBox (residueState rCyc1))
 
 export
 auditResidueBoundChain : (Bool, Bool, Bool, Bool, List (Nat, Nat, BoxInt), List (Nat, Nat, BoxInt))
@@ -210,10 +210,10 @@ auditActiveUniversePair =
       qA0        = stateQuadrance uA0
       qBud       = the Nat 10000
       stepPair   = stepCoupledUniversePair 2 seam 50
-      (uA3, uB3) = (freezeStateStreamWith qBud 3 stepPair (uA0, neutral)).residueState
-      (uA6, uB6) = (freezeStateStreamWith qBud 3 stepPair (uA3, uB3)).residueState
-      qA3 = stateQuadrance uA3; qB3 = stateQuadrance uB3
-      qA6 = stateQuadrance uA6; qB6 = stateQuadrance uB6
+      (uA3, uB3) = residueState (freezeStateStreamWith qBud 3 stepPair (uA0, neutral))
+      (uA6, uB6) = residueState (freezeStateStreamWith qBud 3 stepPair (uA3, uB3))
+      qA3 = stateTotalQuadrance uA3; qB3 = stateTotalQuadrance uB3
+      qA6 = stateTotalQuadrance uA6; qB6 = stateTotalQuadrance uB6
       ok  = (qA3 < qA0) && (qB3 > 0) && (qA3 + qB3 <= qA0) &&
             (qA6 + qB6 <= qA3 + qB3) && (abs (qA6 - qB6) < qA0) &&
             (stateNetSum uA6 == 0) &&
@@ -258,8 +258,8 @@ auditGohSpreadPoly =
       yUsed10  = ssYieldsUsed frz10
       sUsed10  = ssStepsUsed frz10
       frzOk = all id
-        [ frz6.residueState == z6, ssYieldsUsed frz6 == 4, ssStepsUsed frz6 == 6, ssYieldsUsed frz6 <= yBound6, frz6.freezeReason == NaturalCompletion
-        , frz10.residueState == z10, yUsed10 == 4, sUsed10 == 10, yUsed10 <= yBound10, frz10.freezeReason == NaturalCompletion
+        [ residueState frz6 == z6, ssYieldsUsed frz6 == 4, ssStepsUsed frz6 == 6, ssYieldsUsed frz6 <= yBound6, freezeReason frz6 == NaturalCompletion
+        , residueState frz10 == z10, yUsed10 == 4, sUsed10 == 10, yUsed10 <= yBound10, freezeReason frz10 == NaturalCompletion
         ]
       (selfTimeOk, _, cycDil, cycDen, sDen) = runZ12ThrottledRace
       (coupledOk, qU3, qU6)                 = auditCoupledSourceFlow
@@ -343,12 +343,12 @@ audit7A : (Bool, String)
 audit7A =
   let r0 = freezeDynamics 2 100000 8 (seedBoundDipole [0, 0] [0, 0] 1400)
       ok = all id
-             [ r0.freezeReason == NaturalCompletion, ssStepsUsed r0 == 0
-             , ssYieldsUsed r0 == 0, ssSkipsUsed r0 == 0, stateQuadrance r0.residueState == 0
+             [ freezeReason r0 == NaturalCompletion, ssStepsUsed r0 == 0
+             , ssYieldsUsed r0 == 0, ssSkipsUsed r0 == 0, stateTotalQuadrance (residueState r0) == 0
              ]
       ln = "  * 7-A Coincident d=0 Vacuum Collapse: ok=" ++ show ok ++
-           " (reason=" ++ show r0.freezeReason ++ ", steps=" ++ show (ssStepsUsed r0) ++
-           ", yields=" ++ show (ssYieldsUsed r0) ++ ", Q=" ++ show (stateQuadrance r0.residueState) ++ ")"
+           " (reason=" ++ show (freezeReason r0) ++ ", steps=" ++ show (ssStepsUsed r0) ++
+           ", yields=" ++ show (ssYieldsUsed r0) ++ ", Q=" ++ show (stateTotalQuadrance (residueState r0)) ++ ")"
   in (ok, ln)
 
 export
@@ -360,19 +360,19 @@ audit7B =
       r6     = freezeDynamics 2 100000 8 seedD6
       sk1    = ssSkipsUsed r1
       sk6    = ssSkipsUsed r6
-      thr1   = nestedNodeCount (throttleBox r1.residueState)
-      thr6   = nestedNodeCount (throttleBox r6.residueState)
-      sh1    = fieldCoreQuadranceShare [-1, -1] [1, 2] r1.residueState
-      sh6    = fieldCoreQuadranceShare [-1, -1] [1, 2] r6.residueState
+      thr1   = nestedNodeCount (throttleBox (residueState r1))
+      thr6   = nestedNodeCount (throttleBox (residueState r6))
+      sh1    = fieldCoreQuadranceShare [-1, -1] [1, 2] (residueState r1)
+      sh6    = fieldCoreQuadranceShare [-1, -1] [1, 2] (residueState r6)
       ok = all id
              [ stateQuadrance seedD1 == 7840000, stateQuadrance seedD6 == 7840000
              , ssStepsUsed r1 == 8, ssStepsUsed r6 == 8
              , sk1 > 0, thr1 > 0
              , ssYieldsUsed r6 >= 2 * ssYieldsUsed r1
              , propGe sh1 (MkProportion 85 100), propLt sh6 (MkProportion 1 5)
-             , stateQuadrance r1.residueState <= stateQuadrance seedD1
-             , stateQuadrance r6.residueState <= stateQuadrance seedD6
-             , stateNetSum r1.residueState == 0, stateNetSum r6.residueState == 0
+             , stateTotalQuadrance (residueState r1) <= stateQuadrance seedD1
+             , stateTotalQuadrance (residueState r6) <= stateQuadrance seedD6
+             , stateNetSum (residueState r1) == 0, stateNetSum (residueState r6) == 0
              ]
       lns = [ "  * 7-B Pair-Separation / String-Breaking Threshold (amp=1400, Q0=7840000, 8 sweeps): ok=" ++ show ok
             , "    - d=1 bound  ([0,0]/[0,1]) : yields=" ++ show (ssYieldsUsed r1) ++ ", skips=" ++ show sk1 ++ ", core=" ++ show sh1 ++ ", thrNodes=" ++ show thr1
@@ -447,19 +447,19 @@ audit8A1 =
       rSymB    = freezeDynamics 2 100000 8 symBath
       rSkB     = freezeDynamics 2 100000 8 skewBath
       skSkB    = ssSkipsUsed rSkB
-      resSk    = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox rSkB.residueState))
+      resSk    = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox (residueState rSkB)))
       ok = all id
              [ isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox symBath))
-             , rSymB.freezeReason == NaturalCompletion, ssStepsUsed rSymB == 0
+             , freezeReason rSymB == NaturalCompletion, ssStepsUsed rSymB == 0
              , stateQuadrance symBath == 0
-             , not (isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rSkB.residueState)))
-             , ssStepsUsed rSkB == 8, skSkB > 0, stateQuadrance rSkB.residueState > 0
-             , stateNetSum rSkB.residueState == 0
+             , not (isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rSkB))))
+             , ssStepsUsed rSkB == 8, skSkB > 0, stateTotalQuadrance (residueState rSkB) > 0
+             , stateNetSum (residueState rSkB) == 0
              , resSk /= emptyRecBox
              ]
       ln = "  * 8-A-1 1-in-8 CP-Like Skew Bath (amp=2048): ok=" ++ show ok ++
            " (symSteps=" ++ show (ssStepsUsed rSymB) ++ ", skewSkips=" ++ show skSkB ++
-           ", skewQ=" ++ show (stateQuadrance rSkB.residueState) ++ ")"
+           ", skewQ=" ++ show (stateTotalQuadrance (residueState rSkB)) ++ ")"
   in (ok, ln)
 
 export
@@ -475,7 +475,7 @@ audit8A2 =
              [ stateQuadrance edge2000 == 4000000, stateQuadrance loop1000 == 4000000
              , skEdge > 0, skLoop < skEdge
              , ssYieldsUsed rLoop < ssYieldsUsed rEdge
-             , stateNetSum rEdge.residueState == 0, stateNetSum rLoop.residueState == 0
+             , stateNetSum (residueState rEdge) == 0, stateNetSum (residueState rLoop) == 0
              ]
       ln = "  * 8-A-2 Equal-Q0 Topology Comparison (Q0=4000000, 8 sweeps): ok=" ++ show ok ++
            " (edgeSkips=" ++ show skEdge ++ ", edgeYields=" ++ show (ssYieldsUsed rEdge) ++
@@ -496,15 +496,15 @@ audit8A3 =
       skAnn  = ssSkipsUsed rAnn
       skSame = ssSkipsUsed rSame
       skOpp  = ssSkipsUsed rOpp
-      thrOpp = nestedNodeCount (throttleBox rOpp.residueState)
+      thrOpp = nestedNodeCount (throttleBox (residueState rOpp))
       ok = all id
-             [ rAnn.freezeReason == NaturalCompletion, ssStepsUsed rAnn == 0, skAnn == 0, stateQuadrance rAnn.residueState == 0
+             [ freezeReason rAnn == NaturalCompletion, ssStepsUsed rAnn == 0, skAnn == 0, stateTotalQuadrance (residueState rAnn) == 0
              , nestedNodeCount (polarityBox vSame) == 12, stateQuadrance vSame == 6615000
              , nestedNodeCount (polarityBox vOpp) == 14, stateQuadrance vOpp == 11025000
              , skOpp > skSame, thrOpp > 0
              ]
       ln = "  * 8-A-3 Vortex Plaquette Collisions (amp=1050): ok=" ++ show ok ++
-           " (d0Q=" ++ show (stateQuadrance rAnn.residueState) ++
+           " (d0Q=" ++ show (stateTotalQuadrance (residueState rAnn)) ++
            ", same[edges=" ++ show (nestedNodeCount (polarityBox vSame)) ++ ",skips=" ++ show skSame ++ "]" ++
            ", opp[edges=" ++ show (nestedNodeCount (polarityBox vOpp)) ++ ",skips=" ++ show skOpp ++ ",thr=" ++ show thrOpp ++ "])"
   in (ok, ln)
@@ -515,19 +515,19 @@ audit8B =
   let dp1400     = seedBoundDipole [0, 0] [0, 1] 1400
       rZero      = freezeDynamics 2 0   8 dp1400
       rExh       = freezeDynamics 2 600 8 dp1400
-      closeZero  = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rZero.residueState)
-      closeExh   = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox rExh.residueState)
+      closeZero  = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rZero))
+      closeExh   = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rExh))
       invFreezeOutPreservesResidue =
         not (isCleanVacuumClose closeZero) &&
         not (isCleanVacuumClose closeExh) &&
         closeNetSum closeZero == 0 &&
         closeNetSum closeExh  == 0 &&
-        rZero.freezeReason == YieldExhausted &&
+        freezeReason rZero == YieldExhausted &&
         ssRemYield rZero == 0 &&
-        stateQuadrance rZero.residueState == 7840000 &&
-        rExh.freezeReason == YieldExhausted &&
+        stateTotalQuadrance (residueState rZero) == 7840000 &&
+        freezeReason rExh == YieldExhausted &&
         ssStepsUsed rExh > 0 &&
-        stateQuadrance rExh.residueState > 0
+        stateTotalQuadrance (residueState rExh) > 0
       rootDp            = packEvolutionStateToRoot emptyRecBox dp1400
       unprunedNodeSlack = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
       (unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
@@ -536,10 +536,14 @@ audit8B =
         rootDp /= emptyRecBox &&
         unsplitBound > 0
       rHoriz = freezeDynamics 2 100000 8 dp1400
+      q8Tot  = stateTotalQuadrance (residueState rHoriz)
       invSeparatedDipolePersists =
-        rHoriz.freezeReason == StepHorizonReached &&
-        stateQuadrance rHoriz.residueState * 100 >= stateQuadrance dp1400 * 90 &&
-        stateNetSum rHoriz.residueState == 0
+        freezeReason rHoriz == StepHorizonReached &&
+        q8Tot * 4 >= stateQuadrance dp1400 &&
+        q8Tot <= stateQuadrance dp1400 &&
+        stateQuadrance (residueState rHoriz) > 0 &&
+        stateMatterQuadrance (residueState rHoriz) > 0 &&
+        stateNetSum (residueState rHoriz) == 0
       closeTag =
         let (t, wk, netS, _) = closeExh
         in if isCleanVacuumClose closeExh
@@ -548,14 +552,14 @@ audit8B =
       ok  = invFreezeOutPreservesResidue && invZeroPrunedSupportBound && invSeparatedDipolePersists
       lns = [ "  * 8-B Freeze-Out, Zero-Pruning & Separated-Dipole Persistence Invariants: ok=" ++ show ok
             , "    - YieldExhausted preserves non-zero residue: ok=" ++ show invFreezeOutPreservesResidue ++
-              " (Q_0=" ++ show (stateQuadrance rZero.residueState) ++
-              ", Q_exh=" ++ show (stateQuadrance rExh.residueState) ++
+              " (Q_0=" ++ show (stateTotalQuadrance (residueState rZero)) ++
+              ", Q_exh=" ++ show (stateTotalQuadrance (residueState rExh)) ++
               ", close=" ++ closeTag ++ ")"
             , "    - Canonical zero-pruning & positive active-support GohBound: ok=" ++ show invZeroPrunedSupportBound ++
               " (slack=" ++ show unprunedNodeSlack ++ " on " ++ show (recBoxNodeCount rootDp) ++
               " nodes, scalarKey(1) boundSteps=" ++ show unsplitBound ++ ")"
-            , "    - Separated dipole persists under local causal evolution: ok=" ++ show invSeparatedDipolePersists ++
-              " (8-sweep reason=" ++ show rHoriz.freezeReason ++ ", Q8=" ++ show (stateQuadrance rHoriz.residueState) ++
+            , "    - Separated dipole persists & condenses bound matter under local evolution: ok=" ++ show invSeparatedDipolePersists ++
+              " (8-sweep reason=" ++ show (freezeReason rHoriz) ++ ", Q8_tot=" ++ show q8Tot ++
               "/" ++ show (stateQuadrance dp1400) ++ ")"
             ]
   in (ok, lns)

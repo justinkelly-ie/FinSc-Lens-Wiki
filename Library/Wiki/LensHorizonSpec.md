@@ -63,11 +63,11 @@ checkLensHorizonAndReadoutSuite =
       spoke4 (FS (FS FZ))     = [-1, 0]
       spoke4 (FS (FS (FS _))) = [0, -1]
       rv4   = observeStarCurvature 1 (mkRecBoxCoord [0, 0]) (mkRecBoxCoord . spoke4) neutral
-  in (frz6.residueState == spreadZ 6) &&
+  in (residueState frz6 == spreadZ 6) &&
      (ssYieldsUsed frz6 == 4) &&
      (ssStepsUsed frz6 == 6) &&
      (ssYieldsUsed frz6 + ssRemYield frz6 == fst (selfBoundOfRecBox (spreadZ 6))) &&
-     (frz6.freezeReason == NaturalCompletion) &&
+     (freezeReason frz6 == NaturalCompletion) &&
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
      (metricQuadrance g3 rot3 == nB * nB * metricQuadrance g3 raw3) &&
