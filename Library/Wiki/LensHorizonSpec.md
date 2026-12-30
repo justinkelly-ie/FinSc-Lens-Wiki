@@ -28,7 +28,7 @@ public export
    in (cyc == 2) &&
       (wrk == 6) &&
       (rsn == YieldExhausted) &&
-      isCleanVacuumClose (classifyUniverseClose emptyRecBox)) = True
+      isCleanVacuumClose (classifyUniverseClose BoxLeaf)) = True
 prfLensHorizonQuick = Refl
 ```
 
@@ -66,12 +66,12 @@ checkLensHorizonAndReadoutSuite =
   in (residueState frz6 == spreadZ 6) &&
      (ssYieldsUsed frz6 == 4) &&
      (ssStepsUsed frz6 == 6) &&
-     (ssYieldsUsed frz6 + ssRemYield frz6 == fst (selfBoundOfRecBox (spreadZ 6))) &&
+     (ssYieldsUsed frz6 + ssRemYield frz6 == fst (selfBoundOfPoly (spreadZ 6))) &&
      (freezeReason frz6 == NaturalCompletion) &&
      (shr == MkProportion 1 1) &&
      (raw3 /= BoxLeaf) &&
      (metricQuadrance g3 rot3 == nB * nB * metricQuadrance g3 raw3) &&
-     (closeNetSum (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox dp2)) == 0) &&
+     (closeNetSum (classifyUniverseClose dp2) == 0) &&
      isValidEndAudit ea2 &&
      isJust (toSubsetBy isValidEndAudit ea2) &&
      isValidStarCurvatureReport rvVac &&

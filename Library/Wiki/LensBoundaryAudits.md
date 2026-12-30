@@ -44,11 +44,11 @@ runUniverseGuardedSplitBoundary settingTxt wA wB = do
   Element payload _ <- validateAndDecodeSetting settingTxt
   Element _ _       <- requireBalancedSplit wA wB
   let p50 = mkRecBoxCoord [5, 0]
-  root <- app1 $ App1.do
+  st <- app1 $ App1.do
     u0 <- bootUniverse
     u1 <- splitMatterFromVacuum p50 p50 payload u0
     closeClosed0D u1
-  pure (classifyUniverseClose root)
+  pure (classifyUniverseClose st)
 
 export
 runUniverseHorizonProbe :
@@ -59,7 +59,7 @@ runUniverseHorizonProbe spec crossingPayload = do
   let p50  = mkRecBoxCoord [5, 0]
       p30  = mkRecBoxCoord [30, 30]
       lens = MkExternalLens
-               (lookupMatterAt p50)
+               (stateMatterAt p50)
                (blackShift (hsRetroDepth validSpec))
                emptyRecBox
                (\zoomed =>
@@ -125,8 +125,7 @@ runAudit1 = do
                          (loadZoomSpec protonSettingText)
                          (\case InvalidMultisetTextError _ => True; _ => False)
 
-  let seedRoot = packEvolutionStateToRoot emptyRecBox (seedBoundDipole [0, 0] [0, 1] 10)
-      seedTxt  = closeOutcomeText (classifyUniverseClose seedRoot)
+  let seedTxt = closeOutcomeText (classifyUniverseClose (seedBoundDipole [0, 0] [0, 1] 10))
   closeSpecOk <- handle (the (App (UniverseErr :: e) Bool)
                              (do Element root _ <- validateAndDecodeSetting seedTxt
                                  let st = rootEvolutionState root
@@ -174,16 +173,16 @@ stepAndObserveZoom False _ u = App1.do
   App1.pure1 (True # u1)
 stepAndObserveZoom True True u = App1.do
   u1   <- stepUniverse 2 u
-  obsW <- observeClosedLens (zoomedRecBoxLens (blackShift 1) (redShift 1) (/= emptyRecBox)) u1
+  obsW <- observeClosedLens (zoomedStateLens (blackShift 1) (redShift 1) (/= emptyRecBox)) u1
   let MkPureObs u2 _ _ = obsW
   App1.pure1 (True # u2)
 stepAndObserveZoom True False u = App1.do
   u1   <- stepUniverse 2 u
-  obsS <- observeClosedLens (zoomedRecBoxLens (blackShift 2) emptyRecBox (/= emptyRecBox)) u1
+  obsS <- observeClosedLens (zoomedStateLens (blackShift 2) emptyRecBox (/= emptyRecBox)) u1
   let MkPureObs u2 sOk _ = obsS
-  obsT <- observeClosedLens (zoomedRecBoxLens emptyRecBox (blackShift 1) (/= emptyRecBox)) u2
+  obsT <- observeClosedLens (zoomedStateLens emptyRecBox (blackShift 1) (/= emptyRecBox)) u2
   let MkPureObs u3 tOk _ = obsT
-  obsR <- observeClosedLens (zoomedRecBoxLens (redShift 1) (redShift 1) renderRecBox) u3
+  obsR <- observeClosedLens (zoomedStateLens (redShift 1) (redShift 1) renderRecBox) u3
   let MkPureObs u4 txt _ = obsR
   App1.pure1 ((sOk && tOk && txt /= "" && txt /= "[]") # u4)
 

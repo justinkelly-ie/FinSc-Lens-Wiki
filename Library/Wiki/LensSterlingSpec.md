@@ -1,6 +1,6 @@
 # Sterling Definitions in `FinSc-Lens`
 
-`FinSc-Lens` is the external observer library built over `FinSc-Box` and `FinSc-SpaceTime`. It provides non-perturbing `ExternalLens`es (`homogPolyLens`, `composeExternalLens`), horizon cutoffs (`HorizonSpec`), boundary `Dec` validation exceptions (`UniverseErr`), closed universe freeze summaries (`CloseSummary`), quenched unsigned support skeletons (`SupportResidue`), and general division-free projective/moment/rotor readouts (`QuadSummary`, `BandProbe`, `StarCurvatureReport`) with zero raw `Integer` or percentage-truncation shims.
+`FinSc-Lens` is the external observer library built over `FinSc-Box` and `FinSc-SpaceTime`. It provides non-perturbing `ExternalLens`es (`zoomedRecBoxLens`, `zoomedStateLens`, `composeExternalLens`), horizon cutoffs (`HorizonSpec`), boundary `Dec` validation exceptions (`UniverseErr`), closed universe freeze summaries (`CloseSummary`), quenched unsigned support skeletons (`SupportResidue`), and general division-free projective/moment/rotor readouts (`QuadSummary`, `BandProbe`, `StarCurvatureReport`) with zero raw `Integer` or percentage-truncation shims.
 
 ```idris
 module Wiki.LensSterlingSpec
@@ -41,7 +41,7 @@ public export
   (let hSpec  : HorizonSpec
        hSpec  = (BoundedTime 2, 0, 2)
        hObs   = observeHorizonFreeze hSpec 1
-       clsVac = classifyUniverseClose emptyRecBox
+       clsVac = classifyUniverseClose BoxLeaf
        clsFrz : CloseSummary
        clsFrz = (StaticTime 0 4, 4, MkBoxInt 0, sampleUnitPairRecBox)
        errBad = InvalidMultisetTextError "bad"
@@ -55,10 +55,12 @@ public export
        prBad  : BandProbe; prBad  = (pBad, pOk, z0)
        rvOk   : StarCurvatureReport 3; rvOk   = (fromSeqBox {n = 3} [4, 4, 4], fromSeqBox {n = 3} [16, 16, 16], z0, MkProportion 0 1)
        rvBad  : StarCurvatureReport 3; rvBad  = (fromSeqBox {n = 3} [0, 4, 4], fromSeqBox {n = 3} [16, 16, 16], z0, MkProportion 0 1)
-       lensOk = case observeLinearWith (homogPolyLens 2 100 13) (spreadZ 2) of
-                  MkPureObs _ polyVal _ => polyVal == evalHomogPoly 2 (spreadZ 2) 100 13
-       zoomOk = unpackZoomSpec (packZoomSpec (blackShift 1) (redShift 1) (spreadZ 2)) ==
-                  Just (blackShift 1, redShift 1, spreadZ 2)
+       lensOk = case ( observePure (\p => evalHomogPoly 2 p 100 13) (spreadZ 2)
+                     , observeLinearWith (zoomedStateLens (blackShift 1) emptyRecBox (/= emptyRecBox)) (seedBoundDipole [0, 0] [0, 1] 1) ) of
+                  (MkPureObs _ polyVal _, MkPureObs _ stOk _) =>
+                    (polyVal == evalHomogPoly 2 (spreadZ 2) 100 13) && stOk
+       zoomOk = unpackZoomSpec (packZoomSpec (blackShift 1) (redShift 1) sampleUnitPairRecBox) ==
+                  Just (blackShift 1, redShift 1, sampleUnitPairRecBox)
    in (hSpec == hSpec) &&
       (hObs == hObs) &&
       isCleanVacuumClose clsVac &&

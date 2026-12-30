@@ -125,7 +125,7 @@ showPacedStats w =
 export
 runZ12ThrottledRace : (Bool, Nat, Nat, Nat, Nat)
 runZ12ThrottledRace =
-  let (gb12, _) = selfBoundOfRecBox (spreadZ 12)
+  let (gb12, _) = selfBoundOfPoly (spreadZ 12)
       quota  = gb12 * 40
       dp1    = seedBoundDipole [4, 5] [4, 6] 1
       dp8192 = seedBoundDipole [4, 5] [4, 6] 8192
@@ -168,7 +168,7 @@ runResidueCycle qAmp eSrc =
       uOut   = fst (residueState rCyc)
       remSrc = snd (residueState rCyc)
       qOut   = stateTotalQuadrance uOut
-      nextR  = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox uOut))
+      nextR  = quenchStateSupport uOut
       ok     = (bnd > 0) && (sBud > 0) && (ssStepsUsed rCyc > 0) &&
                (qOut > 0) && (fastPeelWorkRecBox remSrc < fastPeelWorkRecBox eSrc) &&
                (stateNetSum uOut == 0) &&
@@ -189,8 +189,7 @@ runResidueChain (S rem) qAmp eSrc =
 export
 seedToFirstResidue : EvolutionState -> SupportResidue
 seedToFirstResidue seedPure =
-  let rCyc1 = freezeDynamics 2 600 4 seedPure
-  in castSupportRecBox (packEvolutionStateToRoot emptyRecBox (residueState rCyc1))
+  quenchStateSupport (residueState (freezeDynamics 2 600 4 seedPure))
 
 export
 auditResidueBoundChain : (Bool, Bool, Bool, Bool, List (Nat, Nat, BoxInt), List (Nat, Nat, BoxInt))
@@ -225,9 +224,9 @@ auditGohSpreadPoly : (Bool, List String)
 auditGohSpreadPoly =
   let psi     = gohPsiFactor
       factOk  = all id
-        [ all (\n => spreadZ n == productRecBox (gohDivisorFactors n)) (the (List Nat) [1..12])
+        [ all (\n => spreadZ n == productBox (gohDivisorFactors n)) (the (List Nat) [1..12])
         , gohDivisorFactors 6 .*. gohDivisorFactors 10 == gohDivisorFactors 2
-        , productRecBox (gohDivisorFactors 6 - gohDivisorFactors 2) == divExactPoly (spreadZ 6) (spreadZ 2)
+        , productBox (subM (gohDivisorFactors 6) (gohDivisorFactors 2)) == divExactPoly (spreadZ 6) (spreadZ 2)
         ]
       rootOk  = all id
         [ evalPolyAt (psi 2)  (the BoxInt 2) == 2,   evalPolyAt (psi 3)  (the BoxInt 3) == 0
@@ -267,8 +266,8 @@ auditGohSpreadPoly =
       (activePairOk, pQA3, pQB3, pQA6, pQB6)                  = auditActiveUniversePair
       gohOk = all id [factOk, rootOk, fibOk, compOk, homogOk, frzOk, selfTimeOk, coupledOk, resCycleOk, activePairOk]
       lines =
-        [ "  * 6-A (RecBox BoxInt) Goh Spread Polynumber Algebra & Coupled Multiset Dynamics (" ++ show gohOk ++ "):"
-        , "    - Factorization Z_n == prod_{d|n} Psi_d (n=1..12 in (RecBox BoxInt)) : " ++ show factOk
+        [ "  * 6-A PolyNumber Goh Spread Algebra & Coupled Multiset Dynamics (" ++ show gohOk ++ "):"
+        , "    - Factorization Z_n == prod_{d|n} Psi_d (n=1..12 in Box BoxInt PolyNumber) : " ++ show factOk
         , "    - Prime Roots & von Mangoldt Spectrum (Psi_3(3)=0, Psi_4(2)=0, Psi_6(1)=0, Psi_{p^k}(0)=p^2, Psi_comp(0)=1): " ++ show rootOk
         , "    - Fibonacci Specialization Z_n(5) == (-1)^(n-1) * 5 * F_n^2 (n=1..6): " ++ show fibOk
         , "    - Semigroup Composition (Z_2 o Z_2 = Z_4, Z_2 o Z_3 = Z_6, Z_2 o Z_5 = Z_10, Z_3 o Z_4 = Z_12): " ++ show compOk
@@ -447,12 +446,12 @@ audit8A1 =
       rSymB    = freezeDynamics 2 100000 8 symBath
       rSkB     = freezeDynamics 2 100000 8 skewBath
       skSkB    = ssSkipsUsed rSkB
-      resSk    = the SupportResidue (castSupportRecBox (packEvolutionStateToRoot emptyRecBox (residueState rSkB)))
+      resSk    = quenchStateSupport (residueState rSkB)
       ok = all id
-             [ isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox symBath))
+             [ isCleanVacuumClose (classifyUniverseClose symBath)
              , freezeReason rSymB == NaturalCompletion, ssStepsUsed rSymB == 0
              , stateQuadrance symBath == 0
-             , not (isCleanVacuumClose (classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rSkB))))
+             , not (isCleanVacuumClose (classifyUniverseClose (residueState rSkB)))
              , ssStepsUsed rSkB == 8, skSkB > 0, stateTotalQuadrance (residueState rSkB) > 0
              , stateNetSum (residueState rSkB) == 0
              , resSk /= emptyRecBox
@@ -515,8 +514,8 @@ audit8B =
   let dp1400     = seedBoundDipole [0, 0] [0, 1] 1400
       rZero      = freezeDynamics 2 0   8 dp1400
       rExh       = freezeDynamics 2 600 8 dp1400
-      closeZero  = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rZero))
-      closeExh   = classifyUniverseClose (packEvolutionStateToRoot emptyRecBox (residueState rExh))
+      closeZero  = classifyUniverseClose (residueState rZero)
+      closeExh   = classifyUniverseClose (residueState rExh)
       invFreezeOutPreservesResidue =
         not (isCleanVacuumClose closeZero) &&
         not (isCleanVacuumClose closeExh) &&
@@ -528,7 +527,7 @@ audit8B =
         freezeReason rExh == YieldExhausted &&
         ssStepsUsed rExh > 0 &&
         stateTotalQuadrance (residueState rExh) > 0
-      rootDp            = packEvolutionStateToRoot emptyRecBox dp1400
+      rootDp            = packStateToRoot dp1400
       unprunedNodeSlack = minus (recBoxNodeCount rootDp) (recBoxNonZeroCount rootDp)
       (unsplitBound, _) = selfBoundOfRecBox (scalarKeyRecBox 1)
       invZeroPrunedSupportBound =
